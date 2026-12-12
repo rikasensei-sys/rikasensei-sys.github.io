@@ -579,7 +579,7 @@ const bind=(id,k,num)=>$(id).addEventListener('change',()=>{cfg[k]=num?+$(id).va
 bind('iUs','us');bind('iThem','them');bind('iBest','best',1);bind('iFirst','first',1);bind('iRos','ros');bind('iORos','oros');bind('iTags','tags');bind('iHand','hand');
 $('bkCopy').onclick=()=>copyText('VA1:'+JSON.stringify({m,cfg}),'記録をコピーしました。メモなどに貼りつけて保存してください');
 $('cpClose').onclick=()=>{$('cpBox').hidden=true};
-let armL=false;$('bkLoad').onclick=()=>{const t=$('bkIn').value.trim();let d=null;try{d=JSON.parse(t.replace(/^VA1:/,''))}catch(e){}
+let armL=false;$('bkLoad').onclick=()=>{let t=$('bkIn').value.trim();for(let i=0;i<3&&/%[0-9A-Fa-f]{2}/.test(t)&&!/^VA1:\s*\{/.test(t);i++){try{t=decodeURIComponent(t.replace(/\+/g,' '))}catch(e){break}}t=t.replace(/^VA1:\s*/,'');let d=null;try{d=JSON.parse(t)}catch(e){}
   if(!d||!d.m||!Array.isArray(d.m.ral)){toast('読みこめませんでした。VA1: から最後まで貼りつけてください');return}
   if(!armL){armL=true;$('bkLoad').textContent='もう一度押すと、今の記録と入れかわります';setTimeout(()=>{armL=false;$('bkLoad').textContent='貼りつけた記録に戻す'},4000);return}
   armL=false;$('bkLoad').textContent='貼りつけた記録に戻す';archive();m=d.m;if(!m.id)m.id=Date.now();if(d.cfg)cfg=Object.assign(cfg,d.cfg);hist=[];redo=[];['lu','subs','notes','tos'].forEach(k=>{if(!m[k])m[k]=k==='lu'?{}:[]});if(!m.id)m.id=Date.now();if(!m.lib)m.lib=[[],[]];$('bkIn').value='';renderSet();toast('記録を戻しました（'+m.ral.length+'ラリー）');save()};
