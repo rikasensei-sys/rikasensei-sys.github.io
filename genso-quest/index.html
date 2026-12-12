@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>パッと元素クエスト ver3</title>
+<meta name="claude:search" content="元素記号・化学式・イオン・有機化合物を練習するローグライク風のクイズゲーム（化学基礎）。若い魔法剣士が塔を7階までのぼる。正解でこうげき、速いとクリティカル。まちがえた元素は少しあとでリベンジとしてもう一度出る。加護を組み合わせると物質に進化する。兄弟子ジンとの物語、焚き火の思い出、図鑑、レシピ帳、修行、旅の日誌がある。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@500;800&family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+<!-- タイトル -->
+<section id="title" class="scr on">
+  <div class="tt"><h1>パッと元素クエスト</h1><p>若き魔法剣士の、ひとり旅　<b class="ver">ver3</b><br><small>元素記号・化学式・イオン・有機化合物 × ローグライク</small></p></div>
+  <div class="tbtn"><button class="btn go" id="t-start">はじめる</button><button class="btn ghost small" id="t-load">セーブコードで続きから</button></div>
+</section>
+
+<!-- 拠点（屋根裏） -->
+<section id="hub" class="scr">
+  <header class="hh">
+    <h1>屋根裏の拠点</h1>
+    <div class="hbtns"><button class="pill" id="h-snd">音 ON</button><button class="pill" id="h-set">設定</button></div>
+  </header>
+  <div class="hubm">
+    <div class="hport" id="h-hero"></div>
+    <div class="hubp">
+      <div class="stats" id="h-stats"></div>
+      <div class="destw">
+        <p class="lab">次の行き先</p>
+        <button class="dest" id="h-dest"></button>
+        <button class="lnk" id="h-map">塔の地図をひらく（行き先・無機/有機の切りかえ）</button>
+      </div>
+      <button class="btn go" id="h-go">塔へ向かう<small id="h-speed"></small></button>
+      <nav class="menu" id="h-menu">
+        <button data-v="zk"><span>図鑑</span><small></small></button>
+        <button data-v="rc"><span>レシピ帳</span><small></small></button>
+        <button data-v="up"><span>修行</span><small></small></button>
+        <button data-v="jr"><span>旅の日誌</span><small></small></button>
+        <button data-v="help"><span>遊び方</span><small></small></button>
+        <button data-v="sv" class="sv"><span>セーブ</span><small></small></button>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<!-- 塔 -->
+<section id="run" class="scr">
+  <header class="top">
+    <div class="fl"><b id="r-fl"></b><span class="route" id="r-route"></span></div>
+    <div class="hp"><span id="r-hearts"></span><span id="r-shields"></span></div>
+    <button class="pill" id="r-quit">やめる</button>
+  </header>
+  <div class="boons" id="r-boons"></div>
+  <section class="scene" id="r-scene">
+    <div class="hero" id="r-hero"></div>
+    <div class="foe" id="r-foe"></div>
+    <div class="bolt" id="r-bolt"></div>
+    <div class="plate" id="r-plate" hidden>
+      <div class="tags" id="r-tags"></div>
+      <b class="fname" id="r-fname"></b>
+      <p class="fdesc" id="r-fdesc"></p>
+      <div class="bar" id="r-fhp"><i></i></div>
+      <div class="intent" id="r-intent"></div>
+      <div class="gauge" id="r-gauge"><i></i></div>
+    </div>
+    <div class="banner" id="r-banner"></div>
+    <div class="pop" id="r-pop"></div>
+    <div class="mono" id="r-mono"></div>
+  </section>
+  <section class="quiz">
+    <div class="qc" id="r-qc">
+      <div class="qh"><span id="r-qtag"></span><span class="qinfo" id="r-qinfo"></span></div>
+      <div class="big" id="r-big"></div>
+      <div class="ask" id="r-ask"></div>
+    </div>
+    <div class="ch" id="r-ch"></div>
+    <div class="ex" id="r-ex"></div>
+  </section>
+</section>
+</div>
+<div class="ov" id="ov"><div class="card" id="o-card"></div></div>
+<div class="toast" id="toast"></div>
+<script src="js/assets.js"></script>
+<script src="js/data/data.js"></script>
+<script src="js/data/areas.js"></script>
+<script src="js/data/story.js"></script>
+<script src="js/data/area7.js"></script>
+<script src="js/data/area8.js"></script>
+<script src="js/data/organic.js"></script>
+<script src="js/core.js"></script>
+<script src="js/chem.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/run.js"></script>
+<script src="js/hub.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

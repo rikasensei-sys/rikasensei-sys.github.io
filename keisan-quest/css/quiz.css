@@ -1,0 +1,171 @@
+/* 問題（札・吹き出し・式・答えの枠・選択肢）と解説（位の表・テープ図・手順・数字タイル） */
+.quiz{overflow:auto;padding:12px max(16px,3vw) 16px;border-top:4px solid var(--ink)}
+.qc{max-width:880px;margin:0 auto;background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:10px 14px 14px;text-align:center}
+.qc.charging{border-color:#a3134f;box-shadow:0 6px 0 #a3134f}
+.qh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;min-height:26px}
+#tag{font-size:14px;font-weight:800;background:#e3f1ff;border:2px solid var(--ink);border-radius:999px;padding:0 12px;white-space:nowrap}
+#tag:empty{visibility:hidden}
+#steps{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#steps span{font-size:13px;font-weight:800;border:2px solid #c9cede;color:#8a8fa8;border-radius:999px;padding:0 10px;white-space:nowrap}
+#steps .now{border-color:var(--ink);background:var(--ink);color:#fff}
+#steps .dn{border-color:var(--ok);color:var(--ok)}
+#ct{font-size:13px;color:var(--mute);white-space:nowrap}
+
+/* 吹き出し：ふだんは「こたえは？」、答えたら「正解！ ○秒」（緑）か「ざんねん…」、必殺技のときは赤むらさき */
+.ask{display:table;position:relative;margin:10px auto 8px;background:var(--coral);color:#fff;font-weight:800;font-size:clamp(19px,3.4vw,26px);line-height:1.3;padding:6px 20px;border-radius:14px;animation:askin .35s ease-out;--bc:var(--coral)}
+.ask::after{content:'';position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);border:10px solid transparent;border-bottom:0;border-top-color:var(--bc)}
+.ask b{color:var(--slot);font-size:1.12em}
+.ask small{font-size:.72em;opacity:.92}
+.ask.done{background:#e6e9f2;color:var(--mute);animation:none;--bc:#e6e9f2}
+.ask.good{background:var(--ok);animation:none;--bc:var(--ok)}
+.ask.bad{animation:none}
+.ask.sp{background:#a3134f;--bc:#a3134f}
+.spx{display:block;font-size:.62em;color:#ffd1e0}
+@keyframes askin{from{transform:scale(.85);opacity:0}}
+
+/* 式と答えの枠 */
+.q{font-size:clamp(32px,8.4vw,68px);font-weight:800;line-height:1.2;white-space:nowrap;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.q .u{font-size:.5em}
+.qm,.ans{display:inline-block;min-width:1.4em;padding:0 .18em;border-radius:.22em;line-height:1.1}
+.qm{background:var(--slot);color:var(--coral);border:4px dashed var(--coral);animation:pulse 1.4s ease-in-out infinite}
+.ans{background:#dff5e7;color:#1d7a45;border:4px solid var(--ok)}
+.ans.bad{background:#ffe3dc;color:#c7362a;border-color:var(--coral);text-decoration:line-through;text-decoration-thickness:3px}
+@keyframes pulse{50%{border-color:var(--gold)}}
+.pre{margin:10px auto 0;font-size:clamp(16px,2.6vw,20px);color:var(--mute);font-weight:700}
+.pre b{color:var(--ink);font-size:1.2em;white-space:nowrap}
+.stp{margin:4px auto 0;font-size:17px;color:var(--mute);min-height:1.5em}
+.stp b{color:var(--ink);font-size:1.15em;white-space:nowrap}
+:is(.pre,.stp) .done{color:var(--ok);font-weight:800;white-space:nowrap}
+
+/* 選択肢：スマホは2×2、それ以外は4つ横に。2択（パッと？筆算？）は色つき */
+.ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:880px;margin:16px auto 0}
+.ch.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-size=phone] .ch:not(.two){grid-template-columns:repeat(2,minmax(0,1fr))}
+.ch button{position:relative;font:800 clamp(24px,4.4vw,38px)/1.1 'M PLUS Rounded 1c',sans-serif;padding:16px 6px;min-height:70px;border:3px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+.ch button .k{position:absolute;left:9px;top:5px;font-size:12px;color:#9aa0b5}
+.ch button em{display:block;font-style:normal;font-size:15px;font-weight:500;margin-top:4px}
+.ch.two button:first-child{background:#fff3c4}
+.ch.two button:last-child{background:#e3f1ff}
+.ch button:hover{filter:brightness(.97)}
+.ch button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.ch button.ok{background:var(--ok)!important;color:#fff}
+.ch button.ng{background:var(--coral)!important;color:#fff}
+.ch button:is(.ok,.ng) .k{color:#fff}
+[data-size=lap] .ch{margin-top:12px}
+[data-size=lap] .ch button{min-height:62px;padding:12px 6px}
+
+/* ---- 解説（exon）：選択肢のかわりに下からせり上がる。「かいせつ」の吹き出しは出さず、式を上に寄せる ---- */
+.ex{display:none;max-width:880px;margin:10px auto 0;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px 14px}
+.exon .ch,.exon #ask{display:none}
+.exon .ex{display:block;animation:exup .5s cubic-bezier(.2,.85,.3,1.12) both}
+@keyframes exup{from{transform:translateY(70px);opacity:0}60%{opacity:1}}
+.exon .q{padding-top:0;font-size:clamp(30px,6vw,56px);line-height:1.15}
+.exon .qc{padding-bottom:8px}
+.exh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.exm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.exh b{font-size:22px;font-weight:800}
+.exh b.g{color:var(--ok)}
+.exh b.r{color:var(--coral)}
+.tag{display:inline-block;font-weight:800;font-size:18px;padding:4px 14px;border-radius:999px;border:3px solid var(--ink);white-space:nowrap}
+.tag.up{background:#ffd9bf}
+.tag.dn{background:#cdeeff}
+.say{margin:8px 0 0;font-size:18px}
+.say b{color:var(--coral)}
+.exf{display:flex;justify-content:flex-end;margin-top:8px}
+#nx{min-width:9em;font-size:20px;background-image:linear-gradient(#ffe48a,#ffe48a);background-repeat:no-repeat;background-size:0 100%}
+#nx.auto{animation:fill var(--d) linear forwards}
+@keyframes fill{to{background-size:100% 100%}}
+/* 位の表（位を動かす）：数字が左右へすべり、小数点（赤い線）は動かない */
+.pv{display:grid;margin-top:10px;border:3px solid var(--ink);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
+.pv div{position:relative;text-align:center;border-left:2px solid #e3e6ef;padding:2px 0}
+.pv .lb{border-left:0;text-align:left;padding:2px 12px;font-size:16px;font-weight:800;display:flex;align-items:center;background:var(--soft);white-space:nowrap}
+.pv .h{font-size:15px;font-weight:800;background:var(--soft);color:#3d4263;border-bottom:2px solid #d5d9e6}
+.pv .h.dp,.pv .n.dp{border-left:4px solid var(--coral)}
+.pv .n{font-size:clamp(30px,5vw,44px);font-weight:800;height:52px;line-height:50px}
+.pv .n.r{background:#fff8e1;border-top:2px solid #d5d9e6}
+.pv .n.dp::before{content:'';position:absolute;left:-10px;bottom:8px;width:16px;height:16px;border-radius:50%;background:var(--coral);border:3px solid #fff;z-index:2}
+.pv .dim,.pv .fd{color:#8a8fa8}
+.pv .mv{display:block;transform:translateX(calc(var(--k)*100%));transition:transform .8s .3s cubic-bezier(.3,1.3,.6,1)}
+.pv .fd{display:block;opacity:0;transition:opacity .4s 1.1s}
+.go .mv{transform:none}
+.go .fd{opacity:1}
+/* テープ図（半分・倍） */
+.bm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:10px;padding:12px;border:3px solid var(--ink);border-radius:12px}
+.bl{font-weight:800;white-space:nowrap}
+.bt{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;align-items:center;gap:10px}
+.bt b{font-size:clamp(24px,4vw,32px);font-weight:800;white-space:nowrap}
+.bb{display:flex;height:40px;border:3px solid var(--ink);border-radius:8px;overflow:hidden;background:#cfe4ff}
+.bb i{flex:1;border-left:3px dashed #fff}
+.bb i:first-child{border-left:0}
+.bb.hl{background:#ffb4a8;transform-origin:left;transform:scaleX(0);transition:transform .8s .3s cubic-bezier(.3,1.2,.6,1)}
+.go .bb.hl{transform:none}
+/* 手順（1・2・3） */
+.s3{margin-top:10px;padding:12px 14px;border:3px solid var(--ink);border-radius:12px;display:grid;gap:6px}
+.s3 p{margin:0;font-size:18px}
+.s3 .no{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:15px;margin-right:6px}
+.s3 .hw{font-size:.88em;padding-left:36px;display:inline-block}
+/* 数字タイル（小数点の位置・有効数字の桁に番号） */
+.tiles{display:flex;align-items:flex-end;gap:2px;padding:4px 0 26px 34px}
+.tl{position:relative;font-size:clamp(36px,6vw,52px);font-weight:800;line-height:1;width:.75em;text-align:center}
+.tl.pt{color:var(--coral);width:.4em}
+.tl small{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:var(--coral);color:#fff;font-size:13px;line-height:22px;opacity:0;transition:opacity .3s}
+.go .tl small{opacity:1}
+.tl.z,.tl.d{opacity:.35}
+.tl.k{color:var(--ok)}
+.tl.c{color:var(--coral)}
+.tl:is(.d,.z) small{display:none}
+.tiles .eq{font-size:22px;margin-left:16px;align-self:center;white-space:nowrap}
+/* 割る数を整数に：左の数が右へ変わっていく表 */
+.sx{display:grid;grid-template-columns:repeat(4,auto);gap:0 12px;align-items:center;justify-content:start;font-size:clamp(24px,4.4vw,34px);font-weight:800;line-height:1.25;padding:2px 0 4px 34px}
+.sx .lb{font-size:15px;font-weight:700;opacity:.7}
+.sx .ar{font-size:15px;color:var(--coral);opacity:0;transition:opacity .4s .3s;white-space:nowrap}
+.sx .nw{opacity:0;transform:translateX(-12px);transition:opacity .4s .7s,transform .4s .7s}
+.sx .an{grid-column:2/5;color:var(--ok)}
+.go .sx .ar,.go .sx .nw{opacity:1;transform:none}
+
+/* ---- 高さが900以下の画面（iPad 横・ノートPC）：解説を少し小さく ---- */
+@media (max-height:900px){
+  html:not([data-size=phone]) .quiz{padding-top:10px;padding-bottom:10px}
+  html:not([data-size=phone]) .qc{padding:6px 14px 8px}
+  html:not([data-size=phone]) .exon .q{font-size:clamp(30px,5.2vw,50px)}
+  html:not([data-size=phone]) .ex{padding:10px 14px}
+  html:not([data-size=phone]) .exh b{font-size:19px}
+  html:not([data-size=phone]) .tag{font-size:15px;padding:3px 12px}
+  html:not([data-size=phone]) .say{font-size:16px;margin-top:6px}
+  html:not([data-size=phone]) .s3{margin-top:8px;padding:8px 12px;gap:4px}
+  html:not([data-size=phone]) .s3 p{font-size:16px;line-height:1.5}
+  html:not([data-size=phone]) .pv{margin-top:8px}
+  html:not([data-size=phone]) .pv .n{font-size:34px;height:46px;line-height:44px}
+  html:not([data-size=phone]) .pv .h{font-size:14px}
+  html:not([data-size=phone]) .sx{font-size:25px;padding-bottom:0}
+  html:not([data-size=phone]) .bm{margin-top:6px;padding:8px 12px;gap:6px 12px}
+  html:not([data-size=phone]) .bb{height:32px}
+  html:not([data-size=phone]) .bt b{font-size:26px}
+  html:not([data-size=phone]) .tl{font-size:42px}
+  html:not([data-size=phone]) .exf{margin-top:6px}
+  html:not([data-size=phone]) #nx{font-size:18px;min-height:42px}
+}
+/* ---- スマホ：全体を詰める（大きさの順番はそのまま） ---- */
+[data-size=phone] .quiz{padding:8px 10px 10px}
+[data-size=phone] .qc{padding:6px 10px 8px;border-radius:16px}
+[data-size=phone] .ask{font-size:16px;padding:3px 14px;margin:6px auto 7px}
+[data-size=phone] .exon .q{font-size:27px}
+[data-size=phone] .ex{margin-top:8px;padding:8px 10px 10px;border-radius:14px}
+[data-size=phone] :is(.exh,.exm){gap:6px}
+[data-size=phone] .exh b{font-size:17px}
+[data-size=phone] .tag{font-size:14px;padding:2px 10px;border-width:2px}
+[data-size=phone] .say{font-size:14.5px;margin-top:6px}
+[data-size=phone] .s3{margin-top:8px;padding:8px 10px;gap:4px}
+[data-size=phone] .s3 p{font-size:14.5px;line-height:1.5}
+[data-size=phone] .s3 .no{width:22px;height:22px;font-size:12px;margin-right:4px}
+[data-size=phone] .s3 .hw{padding-left:26px}
+[data-size=phone] .pv{margin-top:8px}
+[data-size=phone] .pv .lb{font-size:13px;padding:2px 6px}
+[data-size=phone] .pv .h{font-size:13px}
+[data-size=phone] .pv .n{font-size:26px;height:42px;line-height:40px}
+[data-size=phone] .sx{font-size:20px;gap:0 8px;padding:2px 0 2px 8px}
+[data-size=phone] .sx :is(.lb,.ar){font-size:12px}
+[data-size=phone] .tiles{padding:2px 0 22px 8px}
+[data-size=phone] .tl{font-size:30px}
+[data-size=phone] .exf{margin-top:6px}
+[data-size=phone] #nx{font-size:17px;min-width:7em;min-height:40px}

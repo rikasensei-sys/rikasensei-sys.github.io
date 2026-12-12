@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>パッと計算クエスト ver4</title>
+<meta name="claude:search" content="小数の暗算と化学基礎の有効数字を練習するRPG風の計算ゲーム（ver4）。正解すると魔法で敵をこうげきし、速いとクリティカル、まちがいや時間切れでHPが減ります。敵をたおすと3人の仲間が短く話し、旅の話が少しずつ分かります。見つけた会話は会話集で読み返せます。ステージごとの星3つ評価と宝物集めがあります。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/battle.css">
+<link rel="stylesheet" href="css/quiz.css">
+<link rel="stylesheet" href="css/screens.css">
+</head>
+<body>
+<div id="app">
+  <header class="top"><div class="stg"><b id="stn">ステージ1</b><span id="stn2"></span></div><div id="hearts" aria-label="のこりHP"></div><button class="tb sw" data-t="snd" aria-pressed="true">効果音 ON</button><button class="tb sw" data-t="bgm" aria-pressed="true">BGM ON</button><button class="tb" id="proSkip" hidden>とばす</button><button class="tb" id="pz" hidden>やめる</button></header>
+  <section class="scene" id="scene">
+    <svg viewBox="0 0 800 260" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="232"><stop offset="0" stop-color="#4fb0ea"/><stop offset="1" stop-color="#cdeeff"/></linearGradient>
+        <g id="cl"><ellipse cx="0" cy="0" rx="40" ry="14" fill="#fff"/><ellipse cx="-16" cy="-9" rx="20" ry="14" fill="#fff"/><ellipse cx="12" cy="-12" rx="22" ry="17" fill="#fff"/></g>
+      </defs>
+      <rect x="-2000" y="-2000" width="4800" height="2232" fill="url(#sky)"/>
+      <use href="#cl" x="150" y="40" opacity=".9"/><use href="#cl" x="520" y="22" opacity=".75" transform="scale(1)"/><use href="#cl" x="760" y="60" opacity=".85"/>
+      <ellipse cx="80" cy="250" rx="300" ry="70" fill="#9ed49a"/><ellipse cx="720" cy="255" rx="340" ry="80" fill="#a9dba4"/>
+      <rect x="-2000" y="232" width="4800" height="2000" fill="#5cb85c"/>
+      <rect x="-2000" y="232" width="4800" height="5" fill="#4a9e4a"/>
+      <g id="hitbg"></g>
+      <g id="party"></g>
+      <g id="foe"></g>
+      <circle id="bolt" cx="200" cy="150" r="14" fill="#ffb03b" stroke="#fff" stroke-width="4" style="display:none"/>
+      <g id="fx"></g>
+    </svg>
+    <svg class="sayl" viewBox="0 0 800 260" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g id="say"></g><g id="talk"></g></svg>
+    <div class="hr"><b id="en">ケタのび</b><div class="bar" aria-label="敵のHP"><i id="eh"></i></div></div>
+    <div id="gw"><small>こうげきまで</small><div class="bar"><i id="gb" style="width:0"></i></div></div>
+    <div class="pop" id="pop"></div>
+  </section>
+  <div class="road"><div class="track" id="track"></div></div>
+  <section class="quiz" id="quiz">
+    <div class="qc">
+      <div class="qh"><span id="tag"></span><span id="steps"></span><span id="ct"></span></div>
+      <div class="ask" id="ask">こたえは？</div>
+      <div class="pre" id="pre" hidden></div>
+      <div class="q" id="q">2 × 0.1 = <span class="qm">?</span></div>
+      <div class="stp" id="stp"></div>
+    </div>
+    <div class="ch" id="ch"></div>
+    <div class="ex" id="ex"></div>
+  </section>
+</div>
+
+<div class="ov" id="ovStart"><div class="card wide stc0">
+  <div class="swr"><button class="sw" data-t="exk" aria-pressed="false" title="正解したときにも解説を出すか">正解の解説 OFF</button><button class="sw" data-t="snd" aria-pressed="true">効果音 ON</button><button class="sw" data-t="bgm" aria-pressed="true">BGM ON</button></div>
+  <div class="stw"><div class="stL">
+  <div class="sh"><h2>パッと計算クエスト</h2><span class="ver">ver4</span></div>
+  <p class="lead">式を見たら、筆算をしないでパッと答えよう。正解すると魔法でこうげき、速く答えるとクリティカル（2ダメージ）。</p>
+  <div class="svb" id="svb" hidden><p id="svInfo"></p><button class="btn" id="cont">つづきから</button></div>
+  <div class="opt"><span class="ol">敵の時間こうげき</span><div class="mtabs"><button data-m="none">なし</button><button data-m="slow">ゆっくり<small>15秒</small></button><button data-m="fast">ふつう<small>8秒</small></button><button data-m="quick">はやい<small>5秒</small></button></div><select id="mode" hidden aria-hidden="true"><option value="none">なし</option><option value="slow">ゆっくり（15秒）</option><option value="fast" selected>ふつう（8秒）</option><option value="quick">はやい（5秒）</option></select></div>
+  <p class="note" id="got"></p>
+  <div class="lgrow"><button class="btn sub lgb" id="lgOpen">旅の会話集<small id="lgN"></small></button><button class="btn sub lgb xob" id="xOpen">セーブ<small>記録のひきつぎ</small></button></div>
+  </div><div class="stR">
+  <div class="tabs" role="tablist"><button id="lt1" data-lv="1" role="tab">レベル1<small>小数の暗算</small></button><button id="lt2" data-lv="2" role="tab">レベル2<small>有効数字（化学基礎）</small></button></div>
+  <div class="stl" id="stl"></div>
+  <input type="hidden" id="stage" value="0">
+  </div><div class="stB">
+  <ul class="rules"><li>ステージをえらぶと冒険が始まる。3体たおして宝箱をめざそう</li><li>まちがえたり時間切れになると、HPが1へる（ときどき盾の子が完璧パリィでふせいでくれる）。HPが0でやりなおし</li><li>★は クリア・HPを減らさずにクリア・目標タイム以内 の3つ。宝物は時間こうげき（なし・ゆっくり・ふつう・はやい）ごとに集められる</li></ul>
+  </div></div>
+</div></div>
+<div class="ov" id="ovPause"><div class="card">
+  <h2>ひと休み</h2>
+  <p id="pzInfo"></p>
+  <div class="row"><button class="btn" id="resume">つづける</button><button class="btn sub" id="saveq">保存してやめる</button><button class="btn sub" id="quit">保存しないでやめる</button></div>
+  <p class="note">保存すると、次に開いたとき「つづきから」で同じ敵から再開できます（この端末のこのブラウザだけ）。HPと正解の記録もそのまま残ります。</p>
+</div></div>
+<div class="ov" id="ovLog"><div class="card wide">
+  <div class="sh"><h2>旅の会話集</h2></div>
+  <p class="note">敵をたおすと、3人の会話がひとつずつ見つかる。まだ聞いていない会話から先に出てくるよ。時間こうげき「ふつう」か「はやい」でしか見つからない会話もある。</p>
+  <div class="tabs" role="tablist"><button data-lg="1" role="tab">レベル1<small>小数の暗算</small></button><button data-lg="2" role="tab">レベル2<small>有効数字（化学基礎）</small></button></div>
+  <div id="lgList"></div>
+  <div class="row"><button class="btn" id="lgClose">もどる</button><button class="btn sub" id="proAgain">プロローグを見る</button></div>
+  <div class="xfer"><h3>記録のひきつぎ</h3>
+    <p class="note">記録は、この端末のブラウザの中にだけ残ります。ブラウザの履歴を消すときや、別の端末で続きを遊ぶときは、「コードを作る」でできた文字をメモに残しておき、あとで「コードを読みこむ」に貼りつけてね。</p>
+    <div class="row xb"><button class="btn sub" id="xMake">コードを作る</button><button class="btn sub" id="xIn">コードを読みこむ</button></div>
+    <div id="xBox" hidden><textarea id="xTxt" rows="3" spellcheck="false" autocomplete="off"></textarea><div class="row xb"><button class="btn" id="xGo">コピー</button></div><p class="note" id="xMsg" aria-live="polite"></p></div>
+  </div>
+  <div class="rst"><button class="btn sub" id="reset">記録をリセット</button><p class="note" id="rstN">星・宝物・タイム・会話集・保存した冒険を、この端末からすべて消します。</p></div>
+</div></div>
+<div class="ov" id="ovPro"><div class="card pro0">
+  <div class="sh"><h2>パッと計算クエスト</h2><span class="ver">ver4</span></div>
+  <p class="lead">ここは、数の塔のふもと。先生と3人の弟子が、いつもの修行をはじめようとしていた――</p>
+  <div class="row"><button class="btn" id="proGo">はじめる</button><button class="btn sub" id="proNo">プロローグをとばす</button></div>
+  <p class="xhint"><button class="lnk" id="proCode">ひきつぎコードがある人はこちら</button></p>
+</div></div>
+<div class="ov" id="ovEnd"><div class="card" id="endCard"></div></div>
+
+<script src="js/story.js"></script>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/q-lv1.js"></script>
+<script src="js/q-lv2.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/talk.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/game.js"></script>
+<script src="js/prologue.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/xfer.js"></script>
+</body>
+</html>
