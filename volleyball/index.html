@@ -215,8 +215,8 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
   <h2>記録の保存（バックアップ）</h2>
   <p class="empty" style="margin:0 0 8px">記録はこのiPadのブラウザに自動で残ります。ただし、ブラウザのデータを消すと記録も消えます。試合が終わったら「記録をコピー」を押して、メモアプリやGoogleドライブに貼りつけておくと安心です。別の端末で続けたいときも、同じ文字を下に貼りつけて戻せます。</p>
   <div class="presets"><button id="bkCopy">記録をコピー（バックアップ）</button></div>
-  <label style="margin-top:10px">バックアップの文字を貼りつけて戻す<textarea id="bkIn" rows="3" placeholder="VA1: で始まる文字を貼りつける"></textarea></label>
-  <div class="presets" style="margin-top:6px"><button id="bkLoad">貼りつけた記録に戻す</button></div>
+  <label style="margin-top:10px">バックアップの文字を貼りつけて戻す<textarea id="bkIn" rows="3" placeholder="VA1: で始まる文字を貼りつける" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></label>
+  <div class="presets" style="margin-top:6px"><button id="bkLoad">貼りつけた記録に戻す</button><button id="bkFileB">ファイルから読みこむ</button><input type="file" id="bkFile" accept=".txt,text/plain,application/json" hidden></div>
   <h2>保存した試合（最近10試合）</h2>
   <p class="empty" style="margin:0 0 8px">勝敗が決まった試合と、「新しい試合を始める」を押したときの試合がここに残ります。10試合を超えると、古い順に消えます（大事な試合は「コピー」でバックアップを）。「開く」で今の試合と入れかえて集計を見られます。</p>
   <div id="archL"></div>
@@ -578,8 +578,15 @@ $('newM').onclick=()=>{if(!armed){armed=true;$('newM').textContent='もう一度
 const bind=(id,k,num)=>$(id).addEventListener('change',()=>{cfg[k]=num?+$(id).value:$(id).value;if(k==='first'&&!m.ral.length){m.srv=m.first=cfg.first}save()});
 bind('iUs','us');bind('iThem','them');bind('iBest','best',1);bind('iFirst','first',1);bind('iRos','ros');bind('iORos','oros');bind('iTags','tags');bind('iHand','hand');
 $('bkCopy').onclick=()=>copyText('VA1:'+JSON.stringify({m,cfg}),'記録をコピーしました。メモなどに貼りつけて保存してください');
+$('bkFileB').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('bkIn').value=await f.text();e.target.value='';toast(parseBk($('bkIn').value)?'ファイルを読みこみました。「貼りつけた記録に戻す」を押してください':'このファイルはバックアップの形ではありません')};
 $('cpClose').onclick=()=>{$('cpBox').hidden=true};
-let armL=false;$('bkLoad').onclick=()=>{let t=$('bkIn').value.trim();for(let i=0;i<3&&/%[0-9A-Fa-f]{2}/.test(t)&&!/^VA1:\s*\{/.test(t);i++){try{t=decodeURIComponent(t.replace(/\+/g,' '))}catch(e){break}}t=t.replace(/^VA1:\s*/,'');let d=null;try{d=JSON.parse(t)}catch(e){}
+function parseBk(t){t=String(t||'').replace(/[​-‍﻿]/g,'').trim();
+  for(let i=0;i<3&&/%[0-9A-Fa-f]{2}/.test(t)&&!/^VA1\s*[:：]\s*\{/.test(t);i++){try{t=decodeURIComponent(t.replace(/\+/g,' '))}catch(e){break}}
+  t=t.replace(/[\r\n]+/g,'').replace(/[“”„‟″]/g,'"').replace(/[‘’]/g,"'");
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;
+  try{return JSON.parse(t.slice(a,b+1))}catch(e){return null}}
+let armL=false;$('bkLoad').onclick=()=>{const d=parseBk($('bkIn').value);
   if(!d||!d.m||!Array.isArray(d.m.ral)){toast('読みこめませんでした。VA1: から最後まで貼りつけてください');return}
   if(!armL){armL=true;$('bkLoad').textContent='もう一度押すと、今の記録と入れかわります';setTimeout(()=>{armL=false;$('bkLoad').textContent='貼りつけた記録に戻す'},4000);return}
   armL=false;$('bkLoad').textContent='貼りつけた記録に戻す';archive();m=d.m;if(!m.id)m.id=Date.now();if(d.cfg)cfg=Object.assign(cfg,d.cfg);hist=[];redo=[];['lu','subs','notes','tos'].forEach(k=>{if(!m[k])m[k]=k==='lu'?{}:[]});if(!m.id)m.id=Date.now();if(!m.lib)m.lib=[[],[]];$('bkIn').value='';renderSet();toast('記録を戻しました（'+m.ral.length+'ラリー）');save()};
