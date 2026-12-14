@@ -51,6 +51,8 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 .pick2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;width:min(100%,900px)}
 .maker{background:var(--paper);border-radius:30px;padding:clamp(14px,2.4vh,22px) 22px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 6px 0 var(--line);border:3px solid var(--line)}
 .maker:active{transform:translateY(4px);box-shadow:none}
+.shimg{height:1.6em;width:auto;vertical-align:middle;margin-right:.3em}
+.mkimg{height:min(22vh,190px);width:auto;max-width:100%;object-fit:contain}
 .maker svg{height:min(22vh,190px);width:auto;max-width:100%;background:var(--main);border-radius:20px;padding:12px}
 .maker b{font:700 clamp(24px,3.6vh,30px)/1.2 "Zen Maru Gothic"}
 .maker span{font-size:15px;color:var(--soft)}
@@ -59,6 +61,8 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 /* えほん：おはなしを えらぶ */
 .list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;align-content:start;padding:2px}
 .card{background:var(--paper);border-radius:18px;padding:12px 16px;text-align:start;min-height:80px;border:3px solid transparent;font:600 19px/1.35 "Klee One"}
+.card.hasimg{display:flex;align-items:center;gap:10px}
+.cimg{height:54px;width:54px;object-fit:contain;flex:none}
 .card small{display:block;font:500 13px/1.4 "Zen Maru Gothic";color:var(--soft);margin-top:4px}
 .card[aria-pressed=true]{border-color:var(--accent);background:var(--pick)}
 .shelf{flex:none}
@@ -229,11 +233,11 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
   <p class="note" style="font-size:17px;margin:0">どっちを つくる？</p>
   <div class="pick2">
    <button class="maker" id="pickBook">
-    <svg viewBox="0 0 200 140" aria-hidden="true"><path d="M100 22 C72 10 36 12 12 22 V124 C36 114 72 114 100 128Z" fill="#fffdf7"/><path d="M100 22 C128 10 164 12 188 22 V124 C164 114 128 114 100 128Z" fill="#fff1c9"/><path d="M100 22V128" stroke="#d8c8a8" stroke-width="3"/><g stroke="#2b2722" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"><path d="M32 46h44M32 62h36M32 78h44"/></g><rect x="122" y="44" width="46" height="24" rx="7" fill="none" stroke="#e8603c" stroke-width="3" stroke-dasharray="7 5"/><circle cx="150" cy="96" r="12" fill="#ffd95a"/></svg>
+    <img class="mkimg" src="img/ui-ehon.webp" alt="">
     <b>えほんを つくる</b><span>おはなしに ことばを いれて じぶんだけの えほん</span>
    </button>
    <button class="maker" id="pickLetter">
-    <svg viewBox="0 0 200 140" aria-hidden="true"><rect x="28" y="30" width="144" height="92" rx="10" fill="#fffdf7"/><path d="M28 40 L100 88 L172 40" fill="none" stroke="#d8c8a8" stroke-width="4" stroke-linejoin="round"/><circle cx="150" cy="104" r="14" fill="#e8603c"/><path d="M144 104l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <img class="mkimg" src="img/ui-tegami.webp" alt="">
     <b>おてがみを かく</b><span>すきな ことばを えらんで、じぶんの じで おてがみ</span>
    </button>
   </div>
@@ -379,7 +383,7 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
   <div class="popts">
    <div class="opt"><h2>えらんだ ことばを</h2><div class="seg" data-k="write"><button data-v="1">じぶんで かく</button><button data-v="0">かかない</button></div>
     <p class="note">かくときは Apple Pencil か ゆびで。よる（19じ〜）は「かかない」から はじまります。</p></div>
-   <div class="opt"><h2>かく まえに おとを かぞえる</h2><div class="seg" data-k="count"><button data-v="1">かぞえる</button><button data-v="0">かぞえない</button></div>
+   <div class="opt" hidden><h2>かく まえに おとを かぞえる</h2><div class="seg" data-k="count"><button data-v="1">かぞえる</button><button data-v="0">かぞえない</button></div>
     <p class="note">ことばの おとの かずだけ まるが でます。てを たたきながら まるを おすと、その おとの じが でます。</p></div>
    <div class="opt"><h2>みほんの うすい じ</h2><div class="seg" data-k="model"><button data-v="1">だす</button><button data-v="0">ださない</button></div>
     <p class="note">かく ますの なかに うすく みほんを だします。</p></div>
@@ -447,6 +451,7 @@ const store = {get(k,d){try{const v=localStorage.getItem("ehon."+k);return v==nu
 const toast = t => {const el=$("#toast");el.textContent=t;el.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display="none",3200)};
 
 const S = Object.assign({mode:"hira",dir:"tate",write:"1",model:"1",pmodel:"1",count:"1",shelf:"いつも"}, store.get("settings",{}));
+S.count = "0"; // かぞえる は まだ のせない（2026-12-15 先生）
 // よる（19時〜朝5時）に ひらいたら「かかない」から始める（保存はしない。おうちの人が押せば かける）
 const hour = new Date().getHours(), NIGHT = hour >= 19 || hour < 5;
 let nightAuto = NIGHT && S.write === "1";
@@ -483,10 +488,12 @@ function renderSetup(){
   document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", S[g.dataset.k] === b.dataset.v)));
   const p = pool(), sh = shelvesNow(), curShelf = p.length ? (p[0].shelf||"いつも") : S.shelf;
   $("#shelf").hidden = sh.length < 2;
-  $("#shelf").innerHTML = sh.map(([k,t]) => `<button data-v="${esc(k)}" aria-pressed="${k===curShelf}">${esc(t)}</button>`).join("");
+  const SHIMG = {"いつも":"ui-shelf-itsumo","むかしばなし":"ui-shelf-mukashi","おやすみ":"ui-shelf-oyasumi"};
+  $("#shelf").innerHTML = sh.map(([k,t]) => `<button data-v="${esc(k)}" aria-pressed="${k===curShelf}">${SHIMG[k] ? `<img class="shimg" src="${imgSrc(SHIMG[k])}" alt="">` : ""}${esc(t)}</button>`).join("");
   $("#nightNote").hidden = !nightAuto;
   $("#modeNote").textContent = S.mode==="hira" ? "ぜんぶ ひらがなで よみます。" : S.mode==="mix" ? "パン・バスのような ことばは カタカナ、ほかは ひらがな。" : (p.length ? "カタカナの ことばが たくさん でてくる おはなし。" : "カタカナの おはなしは じゅんびちゅうです。");
-  $("#list").innerHTML = p.map(s => `<button class="card" data-id="${esc(s.id)}" aria-pressed="${story&&story.id===s.id}">${esc(show(s.title,s))}<small>${esc(s.theme)}</small></button>`).join("");
+  const face = s => s.art && (s.art.coverImg || s.art.hero);
+  $("#list").innerHTML = p.map(s => `<button class="card${face(s) ? " hasimg" : ""}" data-id="${esc(s.id)}" aria-pressed="${story&&story.id===s.id}">${face(s) ? `<img class="cimg" src="${imgSrc(face(s))}" alt="">` : ""}<span>${esc(show(s.title,s))}<small>${esc(s.theme)}</small></span></button>`).join("");
   if (story && !p.includes(story)) story = null;
   $("#start").disabled = !story;
   renderLsetup();
@@ -1216,7 +1223,12 @@ $("#bdClear").addEventListener("click", () => { $("#lsBody").value = ""; $("#lsM
 ["#lsTo","#lsFrom","#lsBody"].forEach(id => $(id).addEventListener("input", () => { if (id === "#lsFrom") store.set("from", $("#lsFrom").value.trim()); renderLsetup(); }));
 $("#lsBack").addEventListener("click", () => go("title"));
 $("#papers").addEventListener("click", e => { const b = e.target.closest(".paper"); if (!b) return; paper = +b.dataset.i; renderLsetup(); });
-function drawPaperThumbs(){
+// 便箋の ふちの 絵（letter-01〜12。PAPERS と 同じ じゅん）
+const FRAMES = [];
+function loadFrames(){ return Promise.all(PAPERS.map((p, i) => loadImg("letter-" + String(i+1).padStart(2, "0")).then(im => { FRAMES[i] = im; }))); }
+async function drawPaperThumbs(){
+  if ($("#papers").children.length) return;
+  await loadFrames();
   if ($("#papers").children.length) return;
   $("#papers").innerHTML = PAPERS.map((p,i) => `<button class="paper" data-i="${i}"><canvas width="210" height="297"></canvas>${esc(p.n)}</button>`).join("");
   $("#papers").querySelectorAll("canvas").forEach((cv,i) => drawPaper(cv.getContext("2d"), 210, 297, PAPERS[i], null));
@@ -1311,7 +1323,9 @@ function drawPaper(ctx, W, H, p, lines){
   ctx.save(); ctx.fillStyle = "#fff"; ctx.fillRect(0,0,W,H);
   const m = W*.04;
   ctx.fillStyle = p.bg; roundRect(ctx, m, m, W-2*m, H-2*m, W*.03); ctx.fill();
-  decorate(ctx, W, H, p);
+  const fr = FRAMES[PAPERS.indexOf(p)];
+  if (fr) ctx.drawImage(fr, m*.6, m*.6, W - m*1.2, H - m*1.2); // Gemini の 便箋の ふち
+  else decorate(ctx, W, H, p);
   // うえ：えを かく ところ
   ctx.save(); ctx.strokeStyle = "#d9cdb5"; ctx.lineWidth = Math.max(1, W*.002); ctx.setLineDash([W*.012, W*.01]);
   roundRect(ctx, W*.1, H*.125, W*.8, H*.29, W*.03); ctx.stroke(); ctx.restore();
@@ -1328,7 +1342,7 @@ function drawPaper(ctx, W, H, p, lines){
   ctx.save(); ctx.setLineDash([W*.008, W*.007]); ctx.strokeStyle = "#c9b48e"; ctx.lineWidth = Math.max(1, W*.0025);
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(W*.62 + i*W*.11, H*.925, W*.045, 0, 7); ctx.stroke(); }
   ctx.restore();
-  ctx.fillStyle = "#b5a88f"; ctx.font = `500 ${W*.018}px "Zen Maru Gothic"`; ctx.textAlign = "left"; ctx.fillText("シールを はろう", W*.1, H*.93);
+  ctx.fillStyle = "#b5a88f"; ctx.font = `500 ${W*.018}px "Zen Maru Gothic"`; ctx.textAlign = "center"; ctx.fillText("シールを はろう", W*.73, H*.882);
   if (lines) letterText(ctx, lines, fx + W*.05, fy + W*.05, fw - W*.1, fh - W*.1, S.dir === "tate");
   ctx.restore();
 }
@@ -1347,7 +1361,7 @@ function letterText(ctx, lines, bx, by, bw, bh, vertical){
 }
 async function makeLetter(){
   go("ldone"); $("#lPreview").removeAttribute("src");
-  await loadKana();
+  await loadKana(); await loadFrames();
   const cv = document.createElement("canvas"); cv.width = 2480; cv.height = 3508;
   drawPaper(cv.getContext("2d"), 2480, 3508, PAPERS[paper], ltpl.lines);
   lsheet = cv; $("#lPreview").src = cv.toDataURL("image/jpeg", .85);
