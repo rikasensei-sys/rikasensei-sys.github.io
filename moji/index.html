@@ -97,10 +97,20 @@ h2{font:700 20px/1.3 "Zen Maru Gothic";margin:0 0 10px}
 #write.on{display:flex}
 .wtop{display:flex;align-items:center;gap:14px}
 .wword{font:600 54px/1 "Klee One";flex:1}
-.boxes{flex:1;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
-.tate .boxes{flex-direction:column;flex-wrap:wrap;max-height:calc(100vh - 170px)}
+.wprog{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.wprog span{font:600 34px/1 "Klee One";width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--paper);border:2px solid var(--line);color:var(--soft)}
+.wprog span.done{color:var(--ink)}
+.wprog span.now{border-color:var(--accent);color:var(--ink);background:var(--pick)}
+.boxes{flex:1;display:flex;gap:clamp(14px,3vw,40px);align-items:center;justify-content:center}
+.boxes.col{flex-direction:column}
+.boxes.swap{flex-direction:row-reverse}
+.boxes.col.swap{flex-direction:column-reverse}
+.wcell{display:flex;flex-direction:column;align-items:center;gap:6px}
+.wcell .lab{font-size:16px;color:var(--soft)}
+.mbox{position:relative;width:var(--bx);height:var(--bx);background:var(--paper);border-radius:14px;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font:400 calc(var(--bx)*.78)/1 "Klee One";color:var(--ink)}
+.mbox canvas{position:absolute;inset:0;width:100%;height:100%}
 .box{position:relative;width:var(--bx);height:var(--bx);background:var(--paper);border-radius:14px;border:3px solid var(--line);touch-action:none}
-.box.cur{border-color:var(--accent)}
+.box.cur{border-color:var(--accent);border-width:4px}
 .box .model{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 calc(var(--bx)*.78)/1 "Klee One";color:var(--ink);opacity:.16;pointer-events:none}
 .box .cross{position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat;opacity:.8}
 .box canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -291,8 +301,9 @@ h2{font:700 20px/1.3 "Zen Maru Gothic";margin:0 0 10px}
 
 <div id="write">
  <div class="wtop"><div class="wword" id="wWord"></div><button class="ghost" id="wCancel">えらびなおす</button></div>
+ <div class="wprog" id="wProg"></div>
  <div class="boxes" id="boxes"></div>
- <div class="wbtns"><button class="ghost" id="wUndo">ひとつ もどす</button><button class="ghost" id="wClear">この じを けす</button><button class="big" id="wDone">できた</button></div>
+ <div class="wbtns"><button class="ghost" id="wSwap" aria-label="ひだりと みぎを いれかえる">⇄ いれかえる</button><button class="ghost" id="wPrev">まえの じ</button><button class="ghost" id="wUndo">ひとつ もどす</button><button class="ghost" id="wClear">この じを けす</button><button class="big" id="wDone">つぎの じ</button></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -449,25 +460,49 @@ function attachPad(canvas, strokes, onChange){
   new ResizeObserver(fit).observe(canvas);
   return {draw, fit};
 }
-let wk = null, ww = null, wStrokes = [], wPads = [], wFocus = 0, wOrder = [], wAfter = null;
-function openWrite(k, w, after){
-  wk = k; ww = w; wAfter = after || null; const chars = [...w];
-  wStrokes = chars.map(() => []); wOrder = [];
-  $("#wWord").textContent = w;
-  const n = chars.length;
-  const avail = S.dir === "tate" ? (innerHeight - 190) / n - 14 : (innerWidth - 60) / n - 14;
-  const bx = Math.max(110, Math.min(260, avail, innerHeight - 220));
-  $("#boxes").style.setProperty("--bx", bx + "px");
-  $("#boxes").innerHTML = chars.map((c,i) => `<div class="box" data-i="${i}"><div class="cross"></div>${S.model==="1"?`<div class="model">${esc(c)}</div>`:""}<canvas></canvas></div>`).join("");
-  wPads = [...$("#boxes").querySelectorAll(".box")].map((b,i) => attachPad(b.querySelector("canvas"), wStrokes[i], start => { if (start) { wOrder.push(i); setFocus(i); } }));
-  setFocus(0);
-  $("#write").classList.add("on");
+let wk = null, ww = null, wStrokes = [], wChars = [], wI = 0, wOrder = [], wAfter = null, wPad = null;
+// おうちの人の見本の字（v0.3 で親が書いた字を入れる。ないときは教科書体の字を出す）
+function parentGlyph(c){ return null; }
+function drawStrokesOn(canvas, strokes){
+  const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1; canvas.width = r.width*d; canvas.height = r.height*d;
+  const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+  ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = getComputedStyle(document.body).color; ctx.lineWidth = Math.min(w,h)*0.07;
+  for (const st of strokes) { ctx.beginPath(); st.forEach((p,i) => i ? ctx.lineTo(p[0]*w,p[1]*h) : ctx.moveTo(p[0]*w,p[1]*h)); ctx.stroke(); }
 }
-function setFocus(i){ wFocus = i; $("#boxes").querySelectorAll(".box").forEach((b,j) => b.classList.toggle("cur", j===i)); }
-$("#wUndo").addEventListener("click", () => { const i = wOrder.pop(); if (i == null) return; wStrokes[i].pop(); wPads[i].draw(); });
-$("#wClear").addEventListener("click", () => { wStrokes[wFocus].length = 0; wOrder = wOrder.filter(i => i !== wFocus); wPads[wFocus].draw(); });
+function openWrite(k, w, after){
+  wk = k; ww = w; wAfter = after || null; wChars = [...w];
+  wStrokes = wChars.map(() => []); wI = 0;
+  $("#wWord").textContent = w;
+  $("#write").classList.add("on");
+  showChar();
+}
+function layoutWrite(){
+  const col = innerHeight > innerWidth;   // たて向きの iPad は上が見本・下が子ども
+  const bx = col ? Math.min(innerWidth - 60, (innerHeight - 330) / 2) : Math.min((innerWidth - 120) / 2, innerHeight - 300);
+  const el = $("#boxes"); el.classList.toggle("col", col); el.classList.toggle("swap", !col && store.get("wswap", false)); $("#wSwap").hidden = col;  // 入れかえは横向きのときだけ（左ききの子用）
+  el.style.setProperty("--bx", Math.max(120, Math.min(440, bx)) + "px");
+}
+function showChar(){
+  const c = wChars[wI], pg = parentGlyph(c), col = innerHeight > innerWidth;
+  $("#wProg").innerHTML = wChars.map((ch,i) => `<span class="${i===wI?"now":wStrokes[i].length?"done":""}">${esc(ch)}</span>`).join("");
+  $("#boxes").innerHTML =
+    `<div class="wcell"><div class="mbox">${pg ? "<canvas></canvas>" : esc(c)}</div><div class="lab">${pg ? "おうちの ひとの じ" : "みほん"}</div></div>` +
+    `<div class="wcell"><div class="box cur"><div class="cross"></div>${S.model==="1"?`<div class="model">${esc(c)}</div>`:""}<canvas></canvas></div><div class="lab">ここに かこう</div></div>`;
+  layoutWrite();
+  if (pg) requestAnimationFrame(() => drawStrokesOn($("#boxes .mbox canvas"), pg));
+  wOrder = [];
+  wPad = attachPad($("#boxes .box canvas"), wStrokes[wI], start => { if (start) wOrder.push(1); });
+  $("#wPrev").hidden = wI === 0;
+  $("#wDone").textContent = wI === wChars.length - 1 ? "できた" : "つぎの じ";
+}
+addEventListener("resize", () => { if ($("#write").classList.contains("on")) layoutWrite(); });
+$("#wSwap").addEventListener("click", () => { store.set("wswap", !store.get("wswap", false)); layoutWrite(); });
+$("#wPrev").addEventListener("click", () => { if (wI > 0) { wI--; showChar(); } });
+$("#wUndo").addEventListener("click", () => { wStrokes[wI].pop(); wPad.draw(); });
+$("#wClear").addEventListener("click", () => { wStrokes[wI].length = 0; wPad.draw(); });
 $("#wCancel").addEventListener("click", () => { $("#write").classList.remove("on"); });
 $("#wDone").addEventListener("click", () => {
+  if (wI < wChars.length - 1) { wI++; showChar(); return; }
   pick[wk] = ww; hw[wk] = wStrokes.map(s => s.length ? s : null);
   $("#write").classList.remove("on"); (wAfter || renderPage)();
 });
