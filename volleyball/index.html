@@ -28,6 +28,7 @@ input,select,textarea{min-height:44px;border:1px solid var(--line);background:va
 .tabs{display:flex;gap:4px;align-self:stretch;align-items:flex-end}
 .tabs button{border:0;background:none;color:#b9c0c8;min-height:40px;border-radius:10px 10px 0 0;font-size:15px}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs .help{color:#b9c0c8;font-size:15px;min-height:40px;display:flex;align-items:center;padding:0 12px;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation}
 .side{display:flex;align-items:center;gap:10px}.side.r{justify-content:flex-end}
 .side b{font-size:16px;overflow-wrap:anywhere;line-height:1.2}.side.A b{color:#ff8a7f}.side.B b{color:#8fb4ff}
 .big{font-size:clamp(40px,5vw,56px);line-height:1;font-weight:700;border-radius:8px;padding:0 6px}
@@ -159,7 +160,7 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 </style></head><body>
 <div class="app">
 <header class="board">
-  <div class="tabs" role="tablist"><button role="tab" id="tabL" aria-selected="true">試合</button><button role="tab" id="tabS" aria-selected="false">設定</button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tabL" aria-selected="true">試合</button><button role="tab" id="tabS" aria-selected="false">設定</button><a class="help" href="https://rikasensei-sys.github.io/volleyball/manual.html" target="_blank" rel="noopener">使い方</a></div>
   <div class="side A"><span class="big num" id="scA">0</span><b><span id="nmA"></span><span class="ball" id="bA"></span></b></div>
   <div class="mid">第<span class="num" id="setNo">1</span>セット　セット <span class="num" id="sets">0-0</span><br><span id="rotL">ローテ <span class="num" id="rot">1</span><span id="svN"></span></span><span id="orotL">　相手 <span class="num" id="orot">1</span></span></div>
   <div class="side B r"><b style="text-align:right"><span class="ball" id="bB"></span><span id="nmB"></span></b><span class="big num" id="scB">0</span></div>
