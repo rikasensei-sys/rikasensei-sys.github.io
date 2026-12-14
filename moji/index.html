@@ -116,10 +116,19 @@ h2{font:700 20px/1.3 "Zen Maru Gothic";margin:0 0 10px}
 .ask{font-size:15px;color:var(--soft);text-align:center;margin:0}
 
 /* 書く */
-#write{position:fixed;inset:0;background:var(--bg);z-index:5;padding:16px clamp(12px,3vw,36px);display:none;flex-direction:column;gap:12px}
-#write.on{display:flex}
+#write,#pwrite{position:fixed;inset:0;background:var(--bg);z-index:5;padding:16px clamp(12px,3vw,36px);display:none;flex-direction:column;gap:12px}
+#write.on,#pwrite.on{display:flex}
+#pwrite{z-index:6}
+.pnote{flex:1;font-weight:700;font-size:19px;line-height:1.5}
+.box .mcv{position:absolute;inset:0;opacity:.16;pointer-events:none}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.pgrid button{aspect-ratio:1;border-radius:12px;background:var(--paper);border:2px solid var(--line);font:400 36px/1 "Klee One";color:var(--soft);display:flex;align-items:center;justify-content:center;padding:0}
+.pgrid button.has{color:var(--ink);border-color:var(--main)}
+.pgrid .hw{width:78%;height:78%;vertical-align:0}
+.fld textarea{font:600 20px/1.6 "Klee One";padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);min-height:96px;resize:vertical;-webkit-user-select:text;user-select:text}
+.ttl .sub{margin-top:22px}
 .wtop{display:flex;align-items:center;gap:14px}
-.wword{font:600 54px/1 "Klee One";flex:1}
+.wword{font:600 clamp(28px,5vw,54px)/1.1 "Klee One";flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .wprog{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .wprog span{font:600 34px/1 "Klee One";width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--paper);border:2px solid var(--line);color:var(--soft)}
 .wprog span.done{color:var(--ink)}
@@ -171,6 +180,7 @@ h2{font:700 20px/1.3 "Zen Maru Gothic";margin:0 0 10px}
     <b>おてがみを かく</b><span>すきな ことばを えらんで、じぶんの じで おてがみ</span>
    </button>
   </div>
+  <div class="sub"><button class="ghost" id="toPdict">おうちの ひとの じ</button></div>
  </div>
 </section>
 
@@ -210,6 +220,9 @@ h2{font:700 20px/1.3 "Zen Maru Gothic";margin:0 0 10px}
   <div class="opt"><h2>みほんの うすい じ</h2><div class="seg" data-k="model">
    <button data-v="1">だす</button><button data-v="0">ださない</button></div>
    <p class="note">かく ますの なかに うすく みほんを だします。</p></div>
+  <div class="opt"><h2>おうちの ひとの みほん</h2><div class="seg" data-k="pmodel">
+   <button data-v="1">かく</button><button data-v="0">かかない</button></div>
+   <p class="note">はじめに おうちの ひとが じを かくと、こどもの みほんや えらぶ ことばが その じに なります。いちど かいた じは つぎから かかなくて いいです。</p></div>
  </div>
 
  <div><h2>どの おはなしに する？</h2><div class="seg shelf" id="shelf"></div><div class="list" id="list"></div></div>
@@ -276,6 +289,8 @@ h2{font:700 20px/1.3 "Zen Maru Gothic";margin:0 0 10px}
    <div class="ltext" id="lsText"></div>
    <div class="wbtns" style="justify-content:flex-start"><button class="ghost" id="lsOther">べつの おてがみ</button><button class="ghost" id="lsList">じぶんで えらぶ</button></div>
    <div class="list" id="lsAll" hidden></div>
+   <label class="fld" style="margin-top:12px">じぶんで ぶんを つくる（おうちの ひとが うつ）<textarea id="lsBody" maxlength="60" placeholder="れい：いつも あそんでくれて ありがとう" autocomplete="off"></textarea></label>
+   <p class="note">ここに うつと、うえの おてがみの かわりに この ぶんに なります。「あいての なまえへ」と「じぶんの なまえより」は じどうで つきます。</p>
   </div>
   <div class="opt">
    <h2>だれに だす？</h2>
@@ -287,12 +302,13 @@ h2{font:700 20px/1.3 "Zen Maru Gothic";margin:0 0 10px}
  <div class="opts">
   <div class="opt"><h2>こどもが かく ところ</h2>
    <div class="seg" data-lk="to"><button data-v="1">あいての なまえ</button></div>
-   <div class="seg" data-lk="word" style="margin-top:8px"><button data-v="1">えらんだ ことば</button></div>
+   <div class="seg" data-lk="word" style="margin-top:8px"><button data-v="1">えらんだ ことば・ぶん</button></div>
    <div class="seg" data-lk="from" style="margin-top:8px"><button data-v="1">じぶんの なまえ</button></div>
    <p class="note">えらんで いない ところは、いんさつの じで はいります。</p></div>
   <div class="opt"><h2>もじ</h2><div class="seg" data-k="mode"><button data-v="hira">ひらがな</button><button data-v="mix">まぜる</button></div></div>
   <div class="opt"><h2>むき</h2><div class="seg" data-k="dir"><button data-v="tate">たてがき</button><button data-v="yoko">よこがき</button></div></div>
   <div class="opt"><h2>みほんの うすい じ</h2><div class="seg" data-k="model"><button data-v="1">だす</button><button data-v="0">ださない</button></div></div>
+  <div class="opt"><h2>おうちの ひとの みほん</h2><div class="seg" data-k="pmodel"><button data-v="1">かく</button><button data-v="0">かかない</button></div></div>
  </div>
  <div><h2>びんせんを えらぼう</h2><div class="papers" id="papers"></div></div>
  <div class="startrow"><button class="big" id="lsStart">かきはじめる</button></div>
@@ -323,6 +339,29 @@ h2{font:700 20px/1.3 "Zen Maru Gothic";margin:0 0 10px}
  </div>
 </section>
 
+<section id="pdict" class="screen">
+ <div class="bar"><button class="ghost" id="pdBack">もどる</button><div class="t">おうちの ひとの じ</div></div>
+ <div class="opt">
+  <p style="margin:0 0 10px">おうちの ひとが かいた じは、こどもが かく ときの みほんと、えらぶ ことばに つかいます。じを おすと かけます（かきなおしも できます）。じは この iPad の なかに だけ ほぞんします。</p>
+  <div class="seg" id="pdTab"><button data-v="hira">ひらがな</button><button data-v="kata">カタカナ</button></div>
+  <p class="note" id="pdCount"></p>
+ </div>
+ <div class="pgrid" id="pdGrid"></div>
+ <div class="opt">
+  <h2>ほかの iPad に うつす・とっておく</h2>
+  <div class="wbtns" style="justify-content:flex-start"><button class="ghost" id="pdExport">ファイルに ほぞん</button><button class="ghost" id="pdImport">ファイルから よみこむ</button><button class="ghost" id="pdReset">ぜんぶ けす</button></div>
+  <input type="file" id="pdFile" accept=".json,application/json" hidden>
+  <p class="note">ファイルに ほぞんして おくと、ブラウザの データが きえても もどせます。</p>
+ </div>
+</section>
+
+<div id="pwrite">
+ <div class="wtop"><div class="pnote" id="pwNote"></div><button class="ghost" id="pwClose">ぜんぶ あとで</button></div>
+ <div class="wprog" id="pwProg"></div>
+ <div class="boxes" id="pwBoxes"></div>
+ <div class="wbtns"><button class="ghost" id="pwUndo">ひとつ もどす</button><button class="ghost" id="pwClear">この じを けす</button><button class="ghost" id="pwSkip">この じは あとで</button><button class="big" id="pwDone">つぎの じ</button></div>
+</div>
+
 <div id="write">
  <div class="wtop"><div class="wword" id="wWord"></div><button class="ghost" id="wCancel">えらびなおす</button></div>
  <div class="wprog" id="wProg"></div>
@@ -343,7 +382,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const store = {get(k,d){try{const v=localStorage.getItem("ehon."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("ehon."+k,JSON.stringify(v))}catch(e){}}};
 const toast = t => {const el=$("#toast");el.textContent=t;el.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display="none",3200)};
 
-const S = Object.assign({mode:"hira",dir:"tate",write:"1",model:"1",shelf:"いつも"}, store.get("settings",{}));
+const S = Object.assign({mode:"hira",dir:"tate",write:"1",model:"1",pmodel:"1",shelf:"いつも"}, store.get("settings",{}));
 // よる（19時〜朝5時）に ひらいたら「かかない」から始める（保存はしない。おうちの人が押せば かける）
 const hour = new Date().getHours(), NIGHT = hour >= 19 || hour < 5;
 let nightAuto = NIGHT && S.write === "1";
@@ -354,7 +393,18 @@ const KANA = (() => { let t = "、。！？「」ー〜…0123456789年月日"; 
 async function loadKana(){ try { await Promise.all([document.fonts.load('600 40px "Klee One"', KANA), document.fonts.load('400 40px "Klee One"', KANA), document.fonts.load('500 40px "Zen Maru Gothic"', KANA)]); } catch(e){} }
 const SHELVES = [["いつも","いつもの おはなし"],["むかしばなし","むかしばなし"],["おやすみ","おやすみ えほん"]];
 const isNight = s => s && s.shelf === "おやすみ";
-let fadedPage = -1, story = null, pages = [], pick = {}, hw = {}, page = 0, name = [], lastOrder = {};
+let fadedPage = -1, story = null, pages = [], pick = {}, hw = {}, page = 0, name = [], lastOrder = {}, preset = {};
+/* おうちの ひとの じ（1字ずつ。この iPad の localStorage に ほぞん） */
+let PG = store.get("pglyph", {});
+const savePG = () => store.set("pglyph", PG);
+const isWS = c => /^[\s　]$/.test(c);
+const writable = c => !isWS(c) && !PUNCT.includes(c);
+// 書く字のうち、まだ おうちの ひとが かいていない字
+const missingChars = strs => [...new Set(strs.flatMap(w => [...String(w)]))].filter(c => writable(c) && !PG[c]);
+// 点を まびいて 小さく ほぞんする
+const compact = strokes => strokes.filter(st => st && st.length).map(st => { const o = []; let l = null; for (const p of st) { if (!l || Math.hypot(p[0]-l[0], p[1]-l[1]) > 0.006) { o.push([+p[0].toFixed(3), +p[1].toFixed(3)]); l = p; } } return o; });
+// えらぶ ことば：おうちの ひとの じが あれば その じで
+const wordHtml = w => S.pmodel === "1" ? [...w].map(c => PG[c] ? hwSvg(PG[c]) : esc(c)).join("") : esc(w);
 
 /* ---------- はじめの画面 ---------- */
 function modePool(){ return STORIES.filter(s => S.mode === "kata" ? s.mode === "kata" : s.mode !== "kata") }
@@ -403,9 +453,15 @@ function wordsFor(kind){
 const NB_L = ["#fffdf8","#fbf3e2","#f6e8cc","#f0dcb4","#e9cf9d","#e2c288"], NB_D = ["#2a323e","#2e3039","#322f33","#36302e","#3a3029","#3d3025"];
 function go(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); document.body.classList.toggle("tate", S.dir === "tate"); window.scrollTo(0,0); }
 function begin(){
-  fadedPage = -1; pages = story.lines.slice(); pick = {}; hw = {}; page = 0; name.length = 0; lastOrder = {};
+  fadedPage = -1; pages = story.lines.slice(); pick = {}; hw = {}; page = 0; name.length = 0; lastOrder = {}; preset = {};
   $("#stTitle").textContent = show(story.title, story);
-  go("story"); renderPage();
+  const start = () => { go("story"); renderPage(); };
+  if (S.pmodel !== "1") return start();
+  // えらぶ 3つを さきに きめて、その字のうち まだ ない字を おうちの ひとに かいてもらう
+  for (const k of new Set(story.lines.flatMap(slotsIn))) preset[k] = shuffle3(k);
+  const need = missingChars(Object.values(preset).flat());
+  if (need.length) openPwrite(need, start, "この おはなしで こどもが えらぶ ことばの じです。");
+  else start();
 }
 function slotsIn(line){ return [...line.matchAll(/【(.+?)】/g)].map(m => m[1]); }
 function unitsOf(str){ // 1文字ずつ。小さい「ゃ」などは前の字とひとまとまり
@@ -503,7 +559,8 @@ function renderPage(){
   $("#choices").style.animation = wait ? `nfade 1.2s ease ${wait}s both` : "";
   if (open) {
     $("#ask").textContent = "どれに する？";
-    $("#choices").innerHTML = shuffle3(open).map(w => `<button class="choice" data-w="${esc(w)}">${esc(w)}</button>`).join("");
+    if (!preset[open]) preset[open] = shuffle3(open);
+    $("#choices").innerHTML = preset[open].map(w => `<button class="choice" data-w="${esc(w)}" aria-label="${esc(w)}">${wordHtml(w)}</button>`).join("");
     $("#choices").dataset.k = open;
   } else { $("#ask").textContent = ""; $("#choices").innerHTML = ""; }
   $("#next").disabled = !!open;
@@ -536,7 +593,7 @@ function attachPad(canvas, strokes, onChange){
     if (e.pointerType === "pen") penSeen = true;
     if (penSeen && e.pointerType === "touch") return; // ペンを使っている間は手のひらを無視
     if (pid !== null) return;
-    pid = e.pointerId; canvas.setPointerCapture(pid); cur = [pt(e)]; strokes.push(cur); draw(); onChange && onChange(true);
+    pid = e.pointerId; try { canvas.setPointerCapture(pid); } catch(err) {} cur = [pt(e)]; strokes.push(cur); draw(); onChange && onChange(true);
   });
   canvas.addEventListener("pointermove", e => { if (e.pointerId !== pid) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of evs) cur.push(pt(ev)); draw(); });
   const end = e => { if (e.pointerId !== pid) return; pid = null; cur = null; onChange && onChange(); };
@@ -545,17 +602,18 @@ function attachPad(canvas, strokes, onChange){
   return {draw, fit};
 }
 let wk = null, ww = null, wStrokes = [], wChars = [], wI = 0, wOrder = [], wAfter = null, wPad = null;
-// おうちの人の見本の字（v0.3 で親が書いた字を入れる。ないときは教科書体の字を出す）
-function parentGlyph(c){ return null; }
+// おうちの人の見本の字（ないときは教科書体の字を出す）
+function parentGlyph(c){ return S.pmodel === "1" ? PG[c] || null : null; }
 function drawStrokesOn(canvas, strokes){
   const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1; canvas.width = r.width*d; canvas.height = r.height*d;
   const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
   ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = getComputedStyle(document.body).color; ctx.lineWidth = Math.min(w,h)*0.07;
   for (const st of strokes) { ctx.beginPath(); st.forEach((p,i) => i ? ctx.lineTo(p[0]*w,p[1]*h) : ctx.moveTo(p[0]*w,p[1]*h)); ctx.stroke(); }
 }
+const wNext = (i, d) => { for (let j = i + d; j >= 0 && j < wChars.length; j += d) if (!isWS(wChars[j])) return j; return -1; };
 function openWrite(k, w, after){
   wk = k; ww = w; wAfter = after || null; wChars = [...w];
-  wStrokes = wChars.map(() => []); wI = 0;
+  wStrokes = wChars.map(() => []); wI = wNext(-1, 1); if (wI < 0) wI = 0;
   $("#wWord").textContent = w;
   $("#write").classList.add("on");
   showChar();
@@ -568,28 +626,90 @@ function layoutWrite(){
 }
 function showChar(){
   const c = wChars[wI], pg = parentGlyph(c), col = innerHeight > innerWidth;
-  $("#wProg").innerHTML = wChars.map((ch,i) => `<span class="${i===wI?"now":wStrokes[i].length?"done":""}">${esc(ch)}</span>`).join("");
+  $("#wProg").innerHTML = wChars.map((ch,i) => isWS(ch) ? "" : `<span class="${i===wI?"now":wStrokes[i].length?"done":""}">${esc(ch)}</span>`).join("");
+  const faint = S.model !== "1" ? "" : pg ? `<canvas class="mcv"></canvas>` : `<div class="model">${esc(c)}</div>`;
   $("#boxes").innerHTML =
     `<div class="wcell"><div class="mbox">${pg ? "<canvas></canvas>" : esc(c)}</div><div class="lab">${pg ? "おうちの ひとの じ" : "みほん"}</div></div>` +
-    `<div class="wcell"><div class="box cur"><div class="cross"></div>${S.model==="1"?`<div class="model">${esc(c)}</div>`:""}<canvas></canvas></div><div class="lab">ここに かこう</div></div>`;
+    `<div class="wcell"><div class="box cur"><div class="cross"></div>${faint}<canvas class="pad"></canvas></div><div class="lab">ここに かこう</div></div>`;
   layoutWrite();
-  if (pg) requestAnimationFrame(() => drawStrokesOn($("#boxes .mbox canvas"), pg));
+  if (pg) requestAnimationFrame(() => { drawStrokesOn($("#boxes .mbox canvas"), pg); const f = $("#boxes .mcv"); if (f) drawStrokesOn(f, pg); });
   wOrder = [];
-  wPad = attachPad($("#boxes .box canvas"), wStrokes[wI], start => { if (start) wOrder.push(1); });
-  $("#wPrev").hidden = wI === 0;
-  $("#wDone").textContent = wI === wChars.length - 1 ? "できた" : "つぎの じ";
+  wPad = attachPad($("#boxes .box canvas.pad"), wStrokes[wI], start => { if (start) wOrder.push(1); });
+  $("#wPrev").hidden = wNext(wI, -1) < 0;
+  $("#wDone").textContent = wNext(wI, 1) < 0 ? "できた" : "つぎの じ";
 }
 addEventListener("resize", () => { if ($("#write").classList.contains("on")) layoutWrite(); });
 $("#wSwap").addEventListener("click", () => { store.set("wswap", !store.get("wswap", false)); layoutWrite(); });
-$("#wPrev").addEventListener("click", () => { if (wI > 0) { wI--; showChar(); } });
+$("#wPrev").addEventListener("click", () => { const j = wNext(wI, -1); if (j >= 0) { wI = j; showChar(); } });
 $("#wUndo").addEventListener("click", () => { wStrokes[wI].pop(); wPad.draw(); });
 $("#wClear").addEventListener("click", () => { wStrokes[wI].length = 0; wPad.draw(); });
 $("#wCancel").addEventListener("click", () => { $("#write").classList.remove("on"); });
 $("#wDone").addEventListener("click", () => {
-  if (wI < wChars.length - 1) { wI++; showChar(); return; }
+  const j = wNext(wI, 1); if (j >= 0) { wI = j; showChar(); return; }
   pick[wk] = ww; hw[wk] = wStrokes.map(s => s.length ? s : null);
   $("#write").classList.remove("on"); (wAfter || renderPage)();
 });
+
+/* ---------- おうちの ひとが みほんを かく ---------- */
+let pwChars = [], pwI = 0, pwStrokes = [], pwAfter = null, pwPad = null;
+function openPwrite(chars, after, why){
+  pwChars = chars; pwI = 0; pwStrokes = chars.map(() => []); pwAfter = after || null;
+  $("#pwNote").textContent = `おうちの ひとへ：${why || ""}こどもの みほんに なるように、ていねいに かいてください。いちど かいた じは つぎから でてきません。`;
+  $("#pwrite").classList.add("on"); showPchar();
+}
+function showPchar(){
+  const c = pwChars[pwI], col = innerHeight > innerWidth;
+  $("#pwProg").innerHTML = pwChars.map((ch,i) => `<span class="${i===pwI?"now":pwStrokes[i].length?"done":""}">${esc(ch)}</span>`).join("");
+  $("#pwBoxes").innerHTML =
+    `<div class="wcell"><div class="mbox">${esc(c)}</div><div class="lab">この じ（${pwI+1}／${pwChars.length}）</div></div>` +
+    `<div class="wcell"><div class="box cur"><div class="cross"></div><canvas class="pad"></canvas></div><div class="lab">おうちの ひとが かく</div></div>`;
+  const bx = col ? Math.min(innerWidth - 60, (innerHeight - 330) / 2) : Math.min((innerWidth - 120) / 2, innerHeight - 300);
+  const el = $("#pwBoxes"); el.classList.toggle("col", col); el.style.setProperty("--bx", Math.max(120, Math.min(440, bx)) + "px");
+  pwPad = attachPad($("#pwBoxes canvas.pad"), pwStrokes[pwI]);
+  $("#pwDone").textContent = pwI === pwChars.length - 1 ? "できた" : "つぎの じ";
+}
+function pwFinish(){ $("#pwrite").classList.remove("on"); savePG(); const a = pwAfter; pwAfter = null; a && a(); }
+function pwAdvance(){ if (pwI < pwChars.length - 1) { pwI++; showPchar(); } else pwFinish(); }
+$("#pwUndo").addEventListener("click", () => { pwStrokes[pwI].pop(); pwPad.draw(); });
+$("#pwClear").addEventListener("click", () => { pwStrokes[pwI].length = 0; pwPad.draw(); });
+$("#pwSkip").addEventListener("click", pwAdvance);
+$("#pwClose").addEventListener("click", pwFinish);
+$("#pwDone").addEventListener("click", () => {
+  const st = compact(pwStrokes[pwI]);
+  if (!st.length) { toast("かいてから おしてね（かかない ときは「この じは あとで」）"); return; }
+  PG[pwChars[pwI]] = st; savePG(); pwAdvance();
+});
+addEventListener("resize", () => { if ($("#pwrite").classList.contains("on")) showPchar(); });
+
+// おうちの ひとの じの いちらん
+const GOJU = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゃゅょっ";
+let pdTab = "hira";
+function renderPdict(){
+  const chars = [...(pdTab === "kata" ? kata(GOJU) + "ー" : GOJU)];
+  $("#pdTab").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === pdTab));
+  $("#pdGrid").innerHTML = chars.map(c => `<button class="${PG[c]?"has":""}" data-c="${esc(c)}" aria-label="${esc(c)}">${PG[c] ? hwSvg(PG[c]) : esc(c)}</button>`).join("");
+  $("#pdCount").textContent = `かいた じ：${chars.filter(c => PG[c]).length}／${chars.length}`;
+}
+function openPdict(){ go("pdict"); renderPdict(); }
+$("#toPdict").addEventListener("click", openPdict);
+$("#pdBack").addEventListener("click", () => go("title"));
+$("#pdTab").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pdTab = b.dataset.v; renderPdict(); });
+$("#pdGrid").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; openPwrite([b.dataset.c], renderPdict, "えらんだ じを かきます。"); });
+$("#pdExport").addEventListener("click", async () => {
+  try { await saveFile("おうちのひとのじ.json", new Blob([JSON.stringify({app:"moji", v:1, glyphs:PG})], {type:"application/json"})); toast("ほぞん しました"); }
+  catch (e) { toast("ほぞん できませんでした"); }
+});
+$("#pdImport").addEventListener("click", () => $("#pdFile").click());
+$("#pdFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()), g = d && d.glyphs;
+    if (!g || typeof g !== "object") throw 0;
+    let n = 0; for (const [c, st] of Object.entries(g)) if ([...c].length === 1 && Array.isArray(st)) { PG[c] = st; n++; }
+    savePG(); renderPdict(); toast(`${n}この じを よみこみました`);
+  } catch (err) { toast("この ファイルは よみこめません"); }
+});
+$("#pdReset").addEventListener("click", () => { if (!confirm("おうちの ひとが かいた じを ぜんぶ けしますか？")) return; PG = {}; savePG(); renderPdict(); });
 
 /* ---------- 表紙 ---------- */
 let namePad = null;
@@ -873,10 +993,18 @@ const PAPERS = [
  {n:"わくわく くだもの・おやつ", bg:"#fff5f4", c:["#e85a5a","#f2c23a","#8fc56b"], m:"fruit"},
 ];
 const LW = Object.assign({to:"1", word:"1", from:"1"}, store.get("lwrite", {}));
-let tpl = null, paper = 0, lsteps = [], lstep = 0, lsheet = null;
+let tpl = null, paper = 0, lsteps = [], lstep = 0, lsheet = null, lpreset = {};
+// おうちの ひとが うった ぶん（あれば テンプレートの かわりに つかう）
+const bodyLines = () => $("#lsBody").value.split(/\n+/).map(l => l.trim()).filter(Boolean).slice(0, 4);
+function curTpl(){
+  const b = bodyLines();
+  if (!b.length) return tpl;
+  return {id: "custom", title: "じぶんで つくった おてがみ", theme: "", choices: {}, body: b,
+          lines: ["【あいて】へ", ...b.map((_, i) => `【ほんぶん${i+1}】`), "【じぶん】より"]};
+}
 
 function lwords(kind){ const ws = (tpl.choices[kind] || []).slice(); return S.mode === "mix" ? ws.map(w => LOAN.includes(w) ? kata(w) : w) : ws; }
-function lplain(line){ return show(line.replace(/【あいて】/g, $("#lsTo").value.trim() || "〇〇").replace(/【じぶん】/g, $("#lsFrom").value.trim() || "〇〇")); }
+function lplain(line){ const b = bodyLines(); return show(line.replace(/【ほんぶん(\d+)】/g, (m, i) => b[i-1] || "").replace(/【あいて】/g, $("#lsTo").value.trim() || "〇〇").replace(/【じぶん】/g, $("#lsFrom").value.trim() || "〇〇")); }
 function openLsetup(){
   story = null;
   if (S.mode === "kata") { S.mode = "mix"; store.set("settings", S); }
@@ -886,7 +1014,7 @@ function openLsetup(){
 }
 function renderLsetup(){
   if (!tpl) return;
-  $("#lsText").textContent = tpl.lines.map(lplain).join("\n");
+  $("#lsText").textContent = curTpl().lines.map(lplain).join("\n");
   $("#lsAll").innerHTML = LETTERS.map(t => `<button class="card" data-id="${esc(t.id)}" aria-pressed="${t===tpl}">${esc(t.title)}<small>${esc(t.theme)}</small></button>`).join("");
   document.querySelectorAll("[data-lk]").forEach(g => g.querySelector("button").setAttribute("aria-pressed", LW[g.dataset.lk] === "1"));
   document.querySelectorAll(".paper").forEach((b,i) => b.setAttribute("aria-pressed", i === paper));
@@ -896,7 +1024,7 @@ document.querySelectorAll("[data-lk]").forEach(g => g.addEventListener("click", 
 $("#lsOther").addEventListener("click", () => { if (LETTERS.length < 2) return; let t; do { t = LETTERS[Math.floor(Math.random() * LETTERS.length)]; } while (t === tpl); tpl = t; renderLsetup(); });
 $("#lsList").addEventListener("click", () => { $("#lsAll").hidden = !$("#lsAll").hidden; });
 $("#lsAll").addEventListener("click", e => { const b = e.target.closest(".card"); if (!b) return; tpl = LETTERS.find(t => t.id === b.dataset.id); renderLsetup(); });
-["#lsTo","#lsFrom"].forEach(id => $(id).addEventListener("input", () => { if (id === "#lsFrom") store.set("from", $("#lsFrom").value.trim()); renderLsetup(); }));
+["#lsTo","#lsFrom","#lsBody"].forEach(id => $(id).addEventListener("input", () => { if (id === "#lsFrom") store.set("from", $("#lsFrom").value.trim()); renderLsetup(); }));
 $("#lsBack").addEventListener("click", () => go("title"));
 $("#papers").addEventListener("click", e => { const b = e.target.closest(".paper"); if (!b) return; paper = +b.dataset.i; renderLsetup(); });
 function drawPaperThumbs(){
@@ -907,31 +1035,45 @@ function drawPaperThumbs(){
 }
 
 /* 手紙を書く */
+let ltpl = null; // かいている おてがみ（テンプレート か じぶんで うった ぶん）
 $("#lsStart").addEventListener("click", () => {
-  pick = {}; hw = {}; lastOrder = {};
+  ltpl = curTpl();
+  pick = {}; hw = {}; lastOrder = {}; lpreset = {};
   pick["あいて"] = $("#lsTo").value.trim(); pick["じぶん"] = $("#lsFrom").value.trim() || "";
   lsteps = [];
   if (LW.to === "1") lsteps.push({k: "あいて", name: true});
-  for (const k of [...new Set(tpl.lines.flatMap(slotsIn))]) if (k !== "あいて" && k !== "じぶん") { delete pick[k]; lsteps.push({k}); }
+  for (const k of [...new Set(ltpl.lines.flatMap(slotsIn))]) {
+    if (k === "あいて" || k === "じぶん") continue;
+    const m = k.match(/^ほんぶん(\d+)$/);
+    if (m) { pick[k] = ltpl.body[m[1]-1]; if (LW.word === "1") lsteps.push({k, name: true, body: true}); continue; }
+    delete pick[k]; lsteps.push({k});
+    const ws = lwords(k); for (let i = ws.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [ws[i],ws[j]] = [ws[j],ws[i]]; }
+    lpreset[k] = ws.slice(0, 3);
+  }
   if (LW.from === "1" && pick["じぶん"]) lsteps.push({k: "じぶん", name: true});
   lstep = 0;
-  $("#ltTitle").textContent = tpl.title;
-  go("letter"); renderLetter();
+  $("#ltTitle").textContent = ltpl.title;
+  const start = () => { go("letter"); renderLetter(); };
+  if (S.pmodel !== "1") return start();
+  // こどもが かく ところの 字のうち、まだ ない字を おうちの ひとに かいてもらう
+  const strs = [];
+  for (const st of lsteps) strs.push(st.name ? show(pick[st.k]) : lpreset[st.k].join(""));
+  const need = missingChars(strs);
+  if (need.length) openPwrite(need, start, "この おてがみで こどもが かく じです。"); else start();
 });
 function renderLetter(){
+  const tpl = ltpl;
   $("#ltText").innerHTML = tpl.lines.map(l => lineHtml(l, "pick")).join("<br>");
   const st = lsteps[lstep];
   $("#ltChoices").innerHTML = "";
   if (!st) { $("#ltAsk").textContent = "できた！ びんせんに しよう"; $("#ltNext").disabled = false; $("#ltNext").classList.add("go"); return; }
   $("#ltNext").disabled = true; $("#ltNext").classList.remove("go");
   if (st.name) {
-    $("#ltAsk").textContent = st.k === "あいて" ? "あいての なまえを かこう" : "じぶんの なまえを かこう";
-    $("#ltChoices").innerHTML = `<button class="choice" data-name="1">${esc(show(pick[st.k]))}</button>`;
+    $("#ltAsk").textContent = st.body ? "この ぶんを かこう" : st.k === "あいて" ? "あいての なまえを かこう" : "じぶんの なまえを かこう";
+    $("#ltChoices").innerHTML = `<button class="choice" data-name="1">${wordHtml(show(pick[st.k]))}</button>`;
   } else {
     $("#ltAsk").textContent = "どれに する？";
-    const ws = lwords(st.k);
-    for (let i = ws.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [ws[i],ws[j]] = [ws[j],ws[i]]; }
-    $("#ltChoices").innerHTML = ws.slice(0,3).map(w => `<button class="choice" data-w="${esc(w)}">${esc(w)}</button>`).join("");
+    $("#ltChoices").innerHTML = lpreset[st.k].map(w => `<button class="choice" data-w="${esc(w)}" aria-label="${esc(w)}">${wordHtml(w)}</button>`).join("");
   }
 }
 const nextLstep = () => { lstep++; renderLetter(); };
@@ -1017,7 +1159,7 @@ async function makeLetter(){
   go("ldone"); $("#lPreview").removeAttribute("src");
   await loadKana();
   const cv = document.createElement("canvas"); cv.width = 2480; cv.height = 3508;
-  drawPaper(cv.getContext("2d"), 2480, 3508, PAPERS[paper], tpl.lines);
+  drawPaper(cv.getContext("2d"), 2480, 3508, PAPERS[paper], ltpl.lines);
   lsheet = cv; $("#lPreview").src = cv.toDataURL("image/jpeg", .85);
 }
 $("#lSave").addEventListener("click", async () => {
