@@ -426,8 +426,8 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 
 <div class="ov" id="homeAsk" hidden>
  <div class="panel ask">
-  <p class="askq">とちゅうで やめて、<br>はじめの がめんに もどる？</p>
-  <div class="endbtns"><button class="ghost" data-close>つづける</button><button class="big" id="homeYes" data-close>はじめに もどる</button></div>
+  <p class="askq" id="homeAskQ"></p>
+  <div class="endbtns"><button class="ghost" data-close>つづける</button><button class="big" id="homeYes" data-close>もどる</button></div>
  </div>
 </div>
 <div class="ov" id="lsPick" hidden>
@@ -551,7 +551,7 @@ $("#shelf").addEventListener("click", e => { const b = e.target.closest("button"
 $("#list").addEventListener("click", e => { const b = e.target.closest(".card"); if (!b) return; story = STORIES.find(s => s.id === b.dataset.id); renderSetup(); });
 $("#omakase").addEventListener("click", () => { const p = pool(); if (!p.length) return; story = p[Math.floor(Math.random()*p.length)]; renderSetup(); $("#start").focus(); });
 $("#start").addEventListener("click", () => { if (story) begin(); });
-$("#home").addEventListener("click", askHome);
+$("#home").addEventListener("click", () => askHome("setup"));
 
 /* 文字のモードに合わせた表記 */
 function show(text, s){
@@ -572,7 +572,10 @@ function wordsFor(kind){
 /* ---------- おはなし ---------- */
 const NB_L = ["#fffdf8","#fbf3e2","#f6e8cc","#f0dcb4","#e9cf9d","#e2c288"], NB_D = ["#2a323e","#2e3039","#322f33","#36302e","#3a3029","#3d3025"];
 // 左上の「はじめ」：つくっている とちゅうなら いちど きく（2026-12-15 先生「戻ったり色んな場所にいろんなボタンがあるから分かりづらい」）
-function askHome(){ openSheet("#homeAsk"); }
+// えほんの なかでは「えほんの はじめ」（おはなしを えらぶ がめん）、おてがみの なかでは「おてがみの はじめ」へ（2026-12-15 先生）
+let homeTo = "setup";
+function askHome(to){ homeTo = to; $("#homeAskQ").innerHTML = to === "lsetup" ? "とちゅうで やめて、<br>おてがみの はじめに もどる？" : "とちゅうで やめて、<br>えほんの はじめに もどる？"; openSheet("#homeAsk"); }
+function goHome(to){ if (to === "lsetup") openLsetup(); else { go("setup"); renderSetup(); } }
 function go(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); document.body.classList.toggle("tate", S.dir === "tate"); window.scrollTo(0,0); }
 function begin(){
   fadedPage = -1; pages = story.lines.slice(); pick = {}; hw = {}; page = 0; name.length = 0; lastOrder = {}; preset = {};
@@ -970,7 +973,7 @@ function openCover(){
 }
 $("#nmUndo").addEventListener("click", () => { name.pop(); namePad.draw(); });
 $("#nmClear").addEventListener("click", () => { name.length = 0; namePad.draw(); });
-$("#cvBack").addEventListener("click", askHome);
+$("#cvBack").addEventListener("click", () => askHome("setup"));
 $("#cvPrev").addEventListener("click", () => { go("story"); renderPage(); });
 $("#toEnd").addEventListener("click", () => makeBook()); // よまずに できあがりへ（2026-12-15 先生）
 $("#toRead").addEventListener("click", () => { page = 0; go("reread"); $("#rrTitle").textContent = show(story.title, story); renderRead(); });
@@ -1003,8 +1006,8 @@ $("#rrPage").addEventListener("pointerup", () => tracing = null);
 $("#rrPage").addEventListener("pointercancel", () => tracing = null);
 $("#rrNext").addEventListener("click", () => { if (page < pages.length-1) { page++; renderRead(); } else makeBook(); });
 $("#rrPrev").addEventListener("click", () => { if (page) { page--; renderRead(); } else go("cover"); });
-$("#rrBack").addEventListener("click", askHome);
-$("#dnBack").addEventListener("click", () => go("title"));
+$("#rrBack").addEventListener("click", () => askHome("setup"));
+$("#dnBack").addEventListener("click", () => goHome("setup"));
 $("#dnPrev").addEventListener("click", () => { page = 0; go("reread"); renderRead(); });
 $("#again").addEventListener("click", () => { story = null; go("setup"); renderSetup(); });
 
@@ -1389,7 +1392,7 @@ $("#ltChoices").addEventListener("click", e => {
   const w = b.dataset.w;
   if (LW.word === "1") openWrite(st.k, w, nextLstep); else { pick[st.k] = w; nextLstep(); }
 });
-$("#ltBack").addEventListener("click", askHome);
+$("#ltBack").addEventListener("click", () => askHome("lsetup"));
 $("#ltPrev").addEventListener("click", () => go("lsetup"));
 $("#ltNext").addEventListener("click", makeLetter);
 
@@ -1483,14 +1486,14 @@ $("#lSave").addEventListener("click", async () => {
     toast(e && e.code === "declined" ? "ほぞんを やめました" : "ほぞん できませんでした。えを ながおしして ほぞんしてね");
   } finally { btn.disabled = false; }
 });
-$("#ldBack").addEventListener("click", () => go("title"));
+$("#ldBack").addEventListener("click", () => goHome("lsetup"));
 $("#ldPrev").addEventListener("click", () => { go("letter"); renderLetter(); });
 $("#lAgain").addEventListener("click", () => { tpl = null; openLsetup(); });
 
 $("#pickBook").addEventListener("click", () => { go("setup"); renderSetup(); });
 $("#pickLetter").addEventListener("click", openLsetup);
 $("#toTitle").addEventListener("click", () => go("title"));
-$("#homeYes").addEventListener("click", () => go("title"));
+$("#homeYes").addEventListener("click", () => goHome(homeTo));
 renderSetup();
 }
 </script>
