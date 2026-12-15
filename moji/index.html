@@ -688,7 +688,20 @@ function shuffle3(kind){
   return three;
 }
 /* ---------- 挿絵 ---------- */
-const imgSrc = n => `img/${n}.webp`;
+// アーティファクト版は ファイルの 数に 上限が あるので、絵を まとめた パック（img/pk-*.json）から 読む。サイト版は PACK が からっぽ
+const PACK = /*PACK*/{};
+const PURL = {}, PLOAD = {};
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+function ensurePack(k){
+  return PLOAD[k] || (PLOAD[k] = fetch(`img/${k}.json`).then(r => r.json()).then(d => {
+    for (const [n, b64] of Object.entries(d)) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); PURL[n] = URL.createObjectURL(new Blob([u], {type: "image/webp"})); }
+    document.querySelectorAll("img[data-pk]").forEach(im => { const n = im.dataset.pk; if (PURL[n]) { im.src = PURL[n]; im.removeAttribute("data-pk"); } });
+    document.querySelectorAll("[data-pkbg]").forEach(el => { const n = el.dataset.pkbg; if (PURL[n]) { el.style.backgroundImage = `url(${PURL[n]})`; el.removeAttribute("data-pkbg"); } });
+  }).catch(() => {}));
+}
+const imgSrc = n => !PACK[n] ? `img/${n}.webp` : PURL[n] || (ensurePack(PACK[n]), BLANK + "#" + n);
+// まだ 読めて いない 絵に 印を つける（パックが 届いたら さしかえる）
+new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) if (nd.querySelectorAll) [nd, ...nd.querySelectorAll("img")].forEach(im => { if (im.tagName === "IMG" && im.getAttribute("src") && im.getAttribute("src").startsWith(BLANK + "#")) im.dataset.pk = im.getAttribute("src").split("#")[1]; }); }).observe(document.documentElement, {childList: true, subtree: true});
 // そらに おく 絵（たいよう・ほし・にじ・つき・くも）は 地面に おかない（2026-12-15 先生「太陽上において」）
 // 水に うかべる 絵：{絵: {背景: 下からの たかさ（わりあい）}}（2026-12-15 先生「モモが川に浮いていない」）
 const FLOAT = {"m01-momo": {"bg-16": 0.3}, "w01-wolf-chimney": Object.fromEntries([1,2,3,4,5].map(i => ["w01-place-" + i, 0.5]))};
@@ -742,6 +755,7 @@ function renderPics(el, pageEl, line, pg){
   el.hidden = !(story && story.art);
   el.classList.toggle("scene", !!(r && r.scene));
   el.style.backgroundImage = r && r.scene ? `url(${imgSrc(r.scene)})` : "";
+  if (r && r.scene && PACK[r.scene] && !PURL[r.scene]) el.dataset.pkbg = r.scene; else delete el.dataset.pkbg;
   el.classList.remove("lay0","lay1","lay2"); el.classList.add("lay" + (pg % 3));
   el.classList.toggle("big", !!(r && r.big));
   el.classList.toggle("hasfloat", !!(r && r.objs.some(n => floatOf(n, r.scene) != null)));
@@ -1160,7 +1174,7 @@ function nameBox(ctx, x, y, w, h){
   if (name.length) drawStrokes(ctx, name, x + 10, y + 6, w - 20, h - 12, 18);
 }
 const IMGS = {};
-function loadImg(n){ return IMGS[n] || (IMGS[n] = new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = imgSrc(n); })); }
+function loadImg(n){ return IMGS[n] || (IMGS[n] = (PACK[n] ? ensurePack(PACK[n]) : Promise.resolve()).then(() => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = imgSrc(n); }))); }
 let ART = {}; // 印刷のときに読みこんだ絵
 async function loadArtFor(){
   ART = {}; const a = story.art; if (!a) return;
