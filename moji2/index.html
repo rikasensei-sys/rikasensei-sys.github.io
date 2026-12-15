@@ -95,7 +95,8 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 .pics img{max-width:48%;object-fit:contain;animation:popin .6s ease both}
 .pics.scene{border-radius:14px;overflow:hidden;background:center/cover no-repeat;--ih:min(18vh,170px)}
 .pics.scene img{max-width:32%;margin-bottom:4%}
-.pics.full{align-items:center;justify-content:center;padding:0}
+.pics.full{align-items:center;justify-content:center;padding:0;flex:1 1 58%}
+.page.art:has(.pics.full) .text{flex:1 1 40%}
 .pics.full img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .ph{width:100%;height:100%;border:3px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--soft);text-align:center;padding:12px}
 .ph b{font:700 clamp(16px,2.4vh,22px)/1.4 "Zen Maru Gothic"}.ph small{font-size:13px;letter-spacing:.04em}
@@ -672,7 +673,7 @@ function ensurePack(k){
 const imgSrc = n => !PACK[n] ? `img/${n}.webp` : PURL[n] || (ensurePack(PACK[n]), BLANK + "#" + n);
 new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) if (nd.querySelectorAll) [nd, ...nd.querySelectorAll("img")].forEach(im => { if (im.tagName === "IMG" && im.getAttribute("src") && im.getAttribute("src").startsWith(BLANK + "#")) im.dataset.pk = im.getAttribute("src").split("#")[1]; }); }).observe(document.documentElement, {childList: true, subtree: true});
 // IMG_IDS：絵が ある ID（img/ID.webp）。ドライブの「正式版 画像」から 入れたら ここに ID を たす。ない 絵は 仮の わくを 出す
-const IMG_IDS = [];
+const IMG_IDS = ["C-momotaro", "M01-banana", "M01-momo", "M01-onigiri", "M01-takoyaki", "M02-banana", "M02-momo", "M02-onigiri", "M02-takoyaki", "M03", "M04", "M05", "M06", "M07-kirin", "M07-mammoth", "M07-triceratops", "M08", "M09-kirin", "M09-mammoth", "M09-tatakai", "M09-tatakai-mammoth", "M09-triceratops", "M10", "M11"];
 const IMG = Object.fromEntries(IMG_IDS.map(id => [id, `img/${id}.webp`]));
 function fillId(t){ if (!t) return null; if (typeof t === "object") return pick[t.by] ? (t.map[pick[t.by]] || t.def) : null; // 選んだ ものに よって ちがう 絵、それ いがいは 共通の 絵
   let ok = true; const id = t.replace(/\{(.+?)\}/g, (m, k) => { const w = pick[k]; if (!w) { ok = false; return ""; } return story.art.ids[k][w]; }); return ok ? id : null; }
@@ -1029,7 +1030,7 @@ function drawLeaf(ctx, kind, idx, vertical){
     const l = pages[idx] || "";
     if (isNight(story)) { ctx.fillStyle = ["#fffdf8","#fbf3e2","#f6e8cc","#f0dcb4","#e9cf9d","#e2c288"][Math.min(5, Math.floor(idx * 6 / Math.max(1, pages.length)))]; ctx.fillRect(0, 0, PW, PH); }
     // たてがき：右（とじる がわ）に 文、左に 絵 ／ よこがき：上に 絵、下に 文（よこ いっぱい）
-    const tw = vertical ? iw * .40 : iw, gap = 50, th0 = vertical ? ih : ih * .34;
+    const tw = vertical ? iw * .32 : iw, gap = 50, th0 = vertical ? ih : ih * .34; // 正式版：背景こみの よこながの 絵を 大きく（文は 32%）
     const aw = vertical ? iw - tw - gap : iw, ah = vertical ? ih : ih - th0 - gap;
     const ax = x0, ay = y0, tx = vertical ? x1 - tw : x0, ty = vertical ? y0 : y1 - th0;
     if (!drawArt(ctx, pageImgId(idx), ax, ay, aw, ah)) { // 絵が まだ ない ページ：じぶんで えを かく わく // 絵の ない おはなし：じぶんで えを かく わく
