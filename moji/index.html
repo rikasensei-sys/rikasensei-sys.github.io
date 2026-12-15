@@ -100,6 +100,8 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 .pics.lay2 img:first-child{margin-bottom:5%}
 /* 手に もつ もの：地面ではなく 主人公の 手の たかさに */
 .pics img.sky,.cvpics img.sky{position:absolute;top:5%;inset-inline-end:7%;max-height:calc(var(--ih) * .62);max-width:26%;margin:0}
+.pics.hasfloat{justify-content:flex-start;padding-inline-start:5%}
+.pics img.float{position:absolute;inset-inline-start:60%;max-height:calc(var(--ih) * .55);max-width:28%;margin:0}
 .pics img.held{margin-inline-start:-10%;margin-bottom:calc(var(--ih) * .34);position:relative;z-index:1}
 @keyframes popin{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 .cvpics{display:flex;align-items:flex-end;justify-content:center;gap:12px;--ih:min(17vh,150px)}
@@ -668,6 +670,9 @@ function shuffle3(kind){
 /* ---------- 挿絵 ---------- */
 const imgSrc = n => `img/${n}.webp`;
 // そらに おく 絵（たいよう・ほし・にじ・つき・くも）は 地面に おかない（2026-12-15 先生「太陽上において」）
+// 水に うかべる 絵：{絵: {背景: 下からの たかさ（わりあい）}}（2026-12-15 先生「モモが川に浮いていない」）
+const FLOAT = {"m01-momo": {"bg-16": 0.3}};
+const floatOf = (n, scene) => (FLOAT[n] || {})[scene];
 const isSky = n => /^(item-niji|stamp-0[237]|.*-(sun|moon|star|stars|cloud|rainbow))$/.test(n);
 // 絵の大きさ：たべもの などは主人公より小さく
 function scaleOf(n){ const a = story && story.art; if (!a) return 1; for (const [k, v] of Object.entries(a.scale)) { if (pick[k] && a.words[pick[k]] === n) return v; } return 1; }
@@ -707,7 +712,8 @@ function renderPics(el, pageEl, line, pg){
   el.classList.toggle("scene", !!(r && r.scene));
   el.style.backgroundImage = r && r.scene ? `url(${imgSrc(r.scene)})` : "";
   el.classList.remove("lay0","lay1","lay2"); el.classList.add("lay" + (pg % 3));
-  el.innerHTML = r ? r.objs.map(n => r.held === n ? imgTag(n).replace("<img ", '<img class="held" ') : imgTag(n)).join("") : "";
+  el.classList.toggle("hasfloat", !!(r && r.objs.some(n => floatOf(n, r.scene) != null)));
+  el.innerHTML = r ? r.objs.map(n => r.held === n ? imgTag(n).replace("<img ", '<img class="held" ') : floatOf(n, r.scene) != null ? `<img class="float" src="${imgSrc(n)}" alt="" style="bottom:${floatOf(n, r.scene)*100}%">` : imgTag(n)).join("") : "";
 }
 function dots(el, n, cur){ el.innerHTML = Array.from({length:n}, (_,i) => `<i class="${i<=cur?"on":""}"></i>`).join(""); }
 function renderPage(){
@@ -1140,7 +1146,9 @@ function drawArt(ctx, r, x, y, w, h, framed){
     const im = ART[r.scene], s = Math.max(w / im.width, h / im.height);
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 24) : ctx.rect(x, y, w, h); ctx.clip();
     ctx.drawImage(im, x + (w - im.width*s)/2, y + (h - im.height*s)/2, im.width*s, im.height*s);
-    const sky = r.objs.filter(n => ART[n] && isSky(n)), gr = r.objs.filter(n => ART[n] && !isSky(n)), cw = w / Math.max(gr.length, 1);
+    const fl = r.objs.filter(n => ART[n] && floatOf(n, r.scene) != null);
+    fl.forEach(n => { const fh = h*.28; drawContain(ctx, ART[n], x + w*.58, y + h*(1 - floatOf(n, r.scene)*.72) - fh, w*.3, fh, true); }); // 印刷は よこながで 川が ひくく みえる
+    const sky = r.objs.filter(n => ART[n] && isSky(n)), gr = r.objs.filter(n => ART[n] && !isSky(n) && !fl.includes(n)), cw = (fl.length ? w*.55 : w) / Math.max(gr.length, 1);
     sky.forEach((n, i) => drawContain(ctx, ART[n], x + w*.7 - i*w*.22, y + h*.05, w*.24, h*.34, true));
     gr.forEach((n, i) => { const k = scaleOf(n); drawContain(ctx, ART[n], x + i*cw + cw*.08, y + h*.5 + h*.46*(1-k), cw*.84, h*.46*k, true); });
   } else {
