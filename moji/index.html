@@ -557,7 +557,10 @@ function fitText(el){
   let f = parseFloat(getComputedStyle(el).fontSize), n = 0;
   while ((el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2) && f > 15 && n++ < 30) { f *= 0.94; el.style.fontSize = f + "px"; }
 }
-addEventListener("resize", () => document.querySelectorAll(".screen.on .page .text").forEach(fitText));
+const refit = () => document.querySelectorAll(".screen.on .page .text").forEach(fitText);
+addEventListener("resize", refit);
+// じたい（Klee One）は つかう じの ぶんだけ あとから とどく。とどいたら おおきさを あわせなおす（iPad で はしの ぎょうが きれていた）
+if (document.fonts) { document.fonts.addEventListener("loadingdone", refit); document.fonts.ready.then(refit); }
 // バックアップ：この アプリの データ（ehon. で はじまる もの）を ぜんぶ 1つの ファイルに
 $("#bkSave").addEventListener("click", async () => {
   const data = {};
@@ -693,7 +696,7 @@ function renderPage(){
   $("#story").classList.toggle("night", night);
   if (night) { const i = Math.min(page, NB_L.length-1); $("#story").style.setProperty("--nb", `light-dark(${NB_L[i]},${NB_D[i]})`); }
   const fading = night && fadedPage !== page; fadedPage = page; // 言葉を選んだあとは にじみ直さない
-  $("#text").innerHTML = lineHtml(line, fading ? "fade" : "pick"); fitText($("#text"));
+  $("#text").innerHTML = lineHtml(line, fading ? "fade" : "pick"); fitText($("#text")); setTimeout(refit, 400);
   renderPics($("#pics"), $("#stPage"), line, page);
   dots($("#dots"), pages.length, page);
   const open = slotsIn(line).find(k => !pick[k]);
@@ -918,7 +921,7 @@ $("#toRead").addEventListener("click", () => { page = 0; go("reread"); $("#rrTit
 /* ---------- 読み返し（なぞると光る） ---------- */
 let nextU = 0;
 function renderRead(){
-  $("#rrText").innerHTML = lineHtml(pages[page], "read"); fitText($("#rrText")); nextU = 0;
+  $("#rrText").innerHTML = lineHtml(pages[page], "read"); fitText($("#rrText")); setTimeout(refit, 400); nextU = 0;
   dots($("#rrDots"), pages.length, page);
   $("#rrNext").textContent = page === pages.length-1 ? "えほんに する" : "つぎへ";
   $("#rrNext").classList.remove("go");
