@@ -60,10 +60,13 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 
 /* えほん：おはなしを えらぶ */
 .list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;align-content:start;padding:2px}
-.card{background:var(--paper);border-radius:18px;padding:12px 16px;text-align:start;min-height:80px;border:3px solid transparent;font:600 19px/1.35 "Klee One"}
+.card{background:var(--paper);border-radius:18px;padding:10px 12px;text-align:start;min-height:80px;border:3px solid transparent;font:600 19px/1.35 "Klee One";overflow:hidden}
+#list .card{min-height:0;font-size:clamp(15px,2.6vh,19px);line-height:1.28}
 .card.hasimg{display:flex;align-items:center;gap:10px}
-.cimg{height:54px;width:54px;object-fit:contain;flex:none}
+.cimg{height:clamp(40px,7.5vh,56px);width:clamp(40px,7.5vh,56px);object-fit:contain;flex:none}
 .card small{display:block;font:500 13px/1.4 "Zen Maru Gothic";color:var(--soft);margin-top:4px}
+#list .card>span{word-break:keep-all;overflow-wrap:anywhere}
+#list .card small{font-size:clamp(11px,1.8vh,13px);margin-top:2px;white-space:nowrap}
 .card[aria-pressed=true]{border-color:var(--accent);background:var(--pick)}
 .shelf{flex:none}
 
@@ -249,7 +252,7 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
  <div class="bar">
   <button class="ghost" id="toTitle">もどる</button>
   <div class="t">どの おはなしに する？</div>
-  <div class="seg sm" data-k="mode"><button data-v="hira">ひらがな</button><button data-v="mix">まぜる</button><button data-v="kata">カタカナ</button></div>
+  <div class="seg sm" data-k="mode"><button data-v="hira">ひらがな</button><button data-v="kata">カタカナ</button></div>
   <div class="seg sm" data-k="dir"><button data-v="tate">たてがき</button><button data-v="yoko">よこがき</button></div>
   <button class="ghost parent" data-open="#settings">おうちの ひと</button>
  </div>
@@ -316,7 +319,6 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
  <div class="bar">
   <button class="ghost" id="lsBack">もどる</button>
   <div class="t">おてがみを かく</div>
-  <div class="seg sm" data-k="mode"><button data-v="hira">ひらがな</button><button data-v="mix">まぜる</button></div>
   <div class="seg sm" data-k="dir"><button data-v="tate">たてがき</button><button data-v="yoko">よこがき</button></div>
   <button class="ghost parent" data-open="#settings">おうちの ひと</button>
  </div>
@@ -456,6 +458,7 @@ const store = {get(k,d){try{const v=localStorage.getItem("ehon."+k);return v==nu
 const toast = t => {const el=$("#toast");el.textContent=t;el.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display="none",3200)};
 
 const S = Object.assign({mode:"hira",dir:"tate",write:"1",model:"0",pmodel:"1",count:"0",shelf:"いつも"}, store.get("settings",{}));
+if (S.mode === "mix") S.mode = "hira"; // 「まぜる」は やめた（2026-12-15 先生）
 if (!S.modelV2) { S.model = "0"; S.modelV2 = 1; } // うすい じは はじめ「ださない」（2026-12-15 先生）。まえに ほぞんした ひとも いちど もどす
 if (!S.countV2) { S.count = "0"; S.countV2 = 1; } // かぞえる は はじめ「かぞえない」（2026-12-15 先生）。前に「かぞえる」で ほぞんされた ひとも いちど もどす
 // よる（19時〜朝5時）に ひらいたら「かかない」から始める（保存はしない。おうちの人が押せば かける）
@@ -498,8 +501,11 @@ function renderSetup(){
   $("#shelf").innerHTML = sh.map(([k,t]) => `<button data-v="${esc(k)}" aria-pressed="${k===curShelf}">${SHIMG[k] ? `<img class="shimg" src="${imgSrc(SHIMG[k])}" alt="">` : ""}${esc(t)}</button>`).join("");
   $("#nightNote").hidden = !nightAuto;
   $("#modeNote").textContent = S.mode==="hira" ? "ぜんぶ ひらがなで よみます。" : S.mode==="mix" ? "パン・バスのような ことばは カタカナ、ほかは ひらがな。" : (p.length ? "カタカナの ことばが たくさん でてくる おはなし。" : "カタカナの おはなしは じゅんびちゅうです。");
-  const face = s => s.art && (s.art.coverImg || s.art.hero);
-  $("#list").innerHTML = p.map(s => `<button class="card${face(s) ? " hasimg" : ""}" data-id="${esc(s.id)}" aria-pressed="${story&&story.id===s.id}">${face(s) ? `<img class="cimg" src="${imgSrc(face(s))}" alt="">` : ""}<span>${esc(show(s.title,s))}<small>${esc(s.theme)}・${s.lines.length}ページ・<b>えらぶ ことば ${new Set(s.lines.flatMap(slotsIn)).size}つ</b></small></span></button>`).join("");
+  const face = s => { // カードの え：こどもの え・シールばかりに ならないよう、えらぶ ことばの えを つかう
+    const a = s.art; if (!a) return null; let h = a.coverImg || a.hero;
+    if (!h || /^(ui-kids|stamp-)/.test(h)) { const w = a.words || {}; const k = (a.cover || [])[0] || Object.keys(s.choices)[0]; h = (k && (s.choices[k] || []).map(x => w[x]).find(Boolean)) || h || Object.values(w)[0] || null; }
+    return h; };
+  $("#list").innerHTML = p.map(s => `<button class="card${face(s) ? " hasimg" : ""}" data-id="${esc(s.id)}" aria-pressed="${story&&story.id===s.id}">${face(s) ? `<img class="cimg" src="${imgSrc(face(s))}" alt="">` : ""}<span>${esc(show(s.title,s))}<small>${s.lines.length}ページ・<b>ことば ${new Set(s.lines.flatMap(slotsIn)).size}つ</b></small></span></button>`).join("");
   if (story && !p.includes(story)) story = null;
   $("#start").disabled = !story;
   renderLsetup();
@@ -858,10 +864,10 @@ function renderPdict(){
   $("#pdGrid").innerHTML = chars.map(c => `<button class="${PG[c]?"has":""}" data-c="${esc(c)}" aria-label="${esc(c)}">${PG[c] ? hwSvg(PG[c]) : esc(c)}</button>`).join("");
   $("#pdCount").textContent = `かいた じ：${chars.filter(c => PG[c]).length}／${chars.length}`;
 }
-let pdFrom = "title";
+let pdFrom = "title", pdSheet = false;
 function openPdict(){ const cur = document.querySelector(".screen.on"); pdFrom = cur ? cur.id : "title"; go("pdict"); renderPdict(); }
-$("#shPdict").addEventListener("click", () => { $("#settings").hidden = true; openPdict(); });
-$("#pdBack").addEventListener("click", () => go(pdFrom));
+$("#shPdict").addEventListener("click", () => { $("#settings").hidden = true; openPdict(); pdSheet = true; });
+$("#pdBack").addEventListener("click", () => { go(pdFrom); if (pdSheet) { pdSheet = false; openSheet("#settings"); } }); // せっていから きたら せっていに もどる（2026-12-15 先生）
 $("#pdTab").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pdTab = b.dataset.v; renderPdict(); });
 $("#pdGrid").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; openPwrite([b.dataset.c], renderPdict, "えらんだ じを かきます。"); });
 $("#pdExport").addEventListener("click", async () => {
@@ -1217,7 +1223,7 @@ function lwords(kind){ const ws = (tpl.choices[kind] || []).slice(); return S.mo
 function lplain(line){ const b = bodyLines(); return show(line.replace(/【ほんぶん(\d+)】/g, (m, i) => b[i-1] || "").replace(/【(.+?)】/g, (m, k) => LPRE[k] || m).replace(/【あいて】/g, $("#lsTo").value.trim() || "〇〇").replace(/【じぶん】/g, $("#lsFrom").value.trim() || "〇〇")); }
 function openLsetup(){
   story = null;
-  if (S.mode === "kata") { S.mode = "mix"; store.set("settings", S); }
+  if (S.mode !== "hira") { S.mode = "hira"; store.set("settings", S); } // おてがみは ひらがな
   if (!tpl) { tpl = LETTERS[Math.floor(Math.random() * LETTERS.length)]; LPRE = {}; }
   $("#lsFrom").value = store.get("from", "");
   go("lsetup"); renderSetup(); drawPaperThumbs();
