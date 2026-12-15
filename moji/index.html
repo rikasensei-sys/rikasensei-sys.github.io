@@ -174,7 +174,11 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 .cdone{min-height:1.6em}
 
 /* 表紙 */
-.endbtns{display:flex;gap:clamp(12px,2vw,20px);align-items:center;justify-content:center}
+.endbtns{display:flex;gap:clamp(12px,2vw,20px);align-items:center;justify-content:center;width:100%}
+.endbtns .sp,.wbtns .sp{flex:1}
+.side .endbtns{flex-wrap:wrap;margin-top:auto}.side .endbtns .sp{display:none}.side .endbtns .big{flex:1 0 100%;order:3}.side .endbtns .ghost{flex:1 1 auto}
+.homeb{display:inline-flex;align-items:center;gap:6px}.homeb svg{width:1.25em;height:1.25em}
+.panel.ask{max-width:520px;text-align:center;padding:28px}.askq{font:700 clamp(20px,2.4vw,26px)/1.6 "Zen Maru Gothic";margin:0 0 22px}
 .coverwrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,18px)}
 .cover{background:var(--paper);border-radius:10px 26px 26px 10px;box-shadow:0 10px 30px #0002;width:min(100%,560px);min-height:0;max-height:100%;overflow:hidden;padding:clamp(14px,2.4vh,28px);display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,16px);border:10px solid var(--pick)}
 .cover .ct{font:600 clamp(26px,min(5vw,5vh),42px)/1.3 "Klee One";text-align:center}
@@ -261,7 +265,7 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 
 <section id="setup" class="screen">
  <div class="bar">
-  <button class="ghost" id="toTitle">もどる</button>
+  <button class="ghost homeb" id="toTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button>
   <div class="t">どの おはなしに する？</div>
   <div class="seg sm" data-k="mode"><button data-v="all">ぜんぶ</button><button data-v="hira">ひらがな</button><button data-v="kata">カタカナ</button></div>
   <div class="seg sm" data-k="dir"><button data-v="tate">たてがき</button><button data-v="yoko">よこがき</button></div>
@@ -277,7 +281,7 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 </section>
 
 <section id="story" class="screen">
- <div class="bar"><button class="ghost" id="home">もどる</button><div class="t k" id="stTitle"></div><div class="dots" id="dots"></div></div>
+ <div class="bar"><button class="ghost homeb" id="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t k" id="stTitle"></div><div class="dots" id="dots"></div></div>
  <div class="book">
   <div class="page" id="stPage"><div class="text" id="text"></div><div class="pics" id="pics" hidden></div></div>
   <p class="ask" id="ask"></p>
@@ -287,21 +291,21 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 </section>
 
 <section id="cover" class="screen">
- <div class="bar"><button class="ghost" id="cvBack">もどる</button><div class="t">ひょうしに なまえを かこう</div></div>
+ <div class="bar"><button class="ghost homeb" id="cvBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t">ひょうしに なまえを かこう</div></div>
  <div class="coverwrap">
   <div class="cover">
    <div class="ct" id="cvTitle"></div>
    <div class="cvpics" id="cvPics"></div>
    <div class="nlab">さく（かいた ひと）</div>
    <div class="namebox" id="namebox"><span>ここに なまえを かいてね</span><canvas></canvas></div>
-   <div class="wbtns"><button class="ghost" id="nmUndo">ひとつ もどす</button><button class="ghost" id="nmClear">ぜんぶ けす</button></div>
+   <div class="wbtns"><button class="ghost" id="nmUndo">ひとつ けす</button><button class="ghost" id="nmClear">ぜんぶ けす</button></div>
   </div>
-  <div class="endbtns"><button class="ghost" id="toEnd">おしまいにする</button><button class="big" id="toRead">よんでみよう</button></div>
+  <div class="endbtns"><button class="ghost" id="cvPrev">まえ</button><span class="sp"></span><button class="ghost" id="toEnd">おしまいにする</button><button class="big" id="toRead">よんでみよう</button></div>
  </div>
 </section>
 
 <section id="reread" class="screen">
- <div class="bar"><button class="ghost" id="rrBack">もどる</button><div class="t k" id="rrTitle"></div><div class="dots" id="rrDots"></div></div>
+ <div class="bar"><button class="ghost homeb" id="rrBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t k" id="rrTitle"></div><div class="dots" id="rrDots"></div></div>
  <div class="book">
   <div class="page" id="rrPage"><div class="text" id="rrText"></div></div>
   <p class="ask">もじを ゆびで なぞると ひかるよ。ひかった ところを おうちのひとが よんでね。</p>
@@ -310,11 +314,10 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 </section>
 
 <section id="done" class="screen">
- <div class="bar"><button class="ghost" id="dnBack">もどる</button><div class="t">えほんが できたよ</div></div>
+ <div class="bar"><button class="ghost homeb" id="dnBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t">えほんが できたよ</div></div>
  <div class="out">
   <div class="pv"><img class="preview" id="preview" alt="いんさつする えほんの ページ"></div>
   <div class="side">
-   <div class="row"><button class="big" id="save">PDFを ほぞんする</button><button class="ghost" id="again">ほかの おはなしも つくる</button></div>
    <p class="note" id="saveNote">A4たて・かたほうの めんだけに、「じっさいの おおきさ（100%）」で いんさつ。</p>
    <ol class="steps">
     <li>A4の かみに、かたほうの めんだけ いんさつ</li>
@@ -322,13 +325,14 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
     <li>ページの じゅんに かさねる（ばんごうが ついているよ）</li>
     <li>しるしの ところを ホチキスで 2かしょ とめて できあがり</li>
    </ol>
+   <div class="endbtns"><button class="ghost" id="dnPrev">まえ</button><span class="sp"></span><button class="ghost" id="again">ほかの おはなしも つくる</button><button class="big" id="save">PDFを ほぞんする</button></div>
   </div>
  </div>
 </section>
 
 <section id="lsetup" class="screen">
  <div class="bar">
-  <button class="ghost" id="lsBack">もどる</button>
+  <button class="ghost homeb" id="lsBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button>
   <div class="t">おてがみを かく</div>
   <div class="seg sm" data-k="dir"><button data-v="tate">たてがき</button><button data-v="yoko">よこがき</button></div>
   <button class="ghost parent" data-open="#settings">おうちの ひと</button>
@@ -352,21 +356,21 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 </section>
 
 <section id="letter" class="screen">
- <div class="bar"><button class="ghost" id="ltBack">もどる</button><div class="t k" id="ltTitle"></div></div>
+ <div class="bar"><button class="ghost homeb" id="ltBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t k" id="ltTitle"></div></div>
  <div class="book">
   <div class="page lpage" id="ltPage"><div class="text" id="ltText"></div></div>
   <p class="ask" id="ltAsk"></p>
   <div class="choices" id="ltChoices"></div>
-  <div class="nav" style="justify-content:flex-end"><button class="big" id="ltNext">びんせんに する</button></div>
+  <div class="nav"><button class="ghost" id="ltPrev">まえ</button><button class="big" id="ltNext">びんせんに する</button></div>
  </div>
 </section>
 
 <section id="ldone" class="screen">
- <div class="bar"><button class="ghost" id="ldBack">もどる</button><div class="t">おてがみが できたよ</div></div>
+ <div class="bar"><button class="ghost homeb" id="ldBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t">おてがみが できたよ</div></div>
  <div class="out">
   <div class="pv"><img class="preview" id="lPreview" alt="いんさつする びんせん（A4 たて 1まい）"></div>
   <div class="side">
-   <div class="row"><button class="big" id="lSave">PDFを ほぞんする</button><button class="ghost" id="lAgain">もう いちまい かく</button></div>
+   
    <p class="note">A4たて・かたほうの めんだけに、「じっさいの おおきさ（100%）」で いんさつ。</p>
    <ol class="steps">
     <li>A4の かみを たてに して いんさつ</li>
@@ -374,12 +378,13 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
     <li>まるの ところに シールを はる</li>
     <li>まんなかの せんで はんぶんに おって、あいてに わたす</li>
    </ol>
+   <div class="endbtns"><button class="ghost" id="ldPrev">まえ</button><span class="sp"></span><button class="ghost" id="lAgain">もう いちまい かく</button><button class="big" id="lSave">PDFを ほぞんする</button></div>
   </div>
  </div>
 </section>
 
 <section id="pdict" class="screen">
- <div class="bar"><button class="ghost" id="pdBack">もどる</button><div class="t">おうちの ひとの じ</div><div class="seg sm" id="pdTab"><button data-v="hira">ひらがな</button><button data-v="kata">カタカナ</button></div></div>
+ <div class="bar"><button class="ghost" id="pdBack">とじる</button><div class="t">おうちの ひとの じ</div><div class="seg sm" id="pdTab"><button data-v="hira">ひらがな</button><button data-v="kata">カタカナ</button></div></div>
  <p class="note" style="margin:0">じを おすと かけます（かきなおしも できます）。こどもが かく ときの みほんと、えらぶ ことばに つかいます。<b id="pdCount"></b></p>
  <div class="pgrid" id="pdGrid"></div>
  <div class="foot wrap">
@@ -419,6 +424,12 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
  </div>
 </div>
 
+<div class="ov" id="homeAsk" hidden>
+ <div class="panel ask">
+  <p class="askq">とちゅうで やめて、<br>はじめの がめんに もどる？</p>
+  <div class="endbtns"><button class="ghost" data-close>つづける</button><button class="big" id="homeYes" data-close>はじめに もどる</button></div>
+ </div>
+</div>
 <div class="ov" id="lsPick" hidden>
  <div class="panel">
   <div class="bar"><div class="t">おてがみを えらぶ</div><button class="ghost" data-close>とじる</button></div>
@@ -436,10 +447,10 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 </div>
 
 <div id="pwrite">
- <div class="wtop"><div class="pnote" id="pwNote"></div><button class="ghost" id="pwClose">ぜんぶ あとで</button></div>
+ <div class="wtop"><div class="pnote" id="pwNote"></div></div>
  <div class="wprog" id="pwProg"></div>
  <div class="boxes" id="pwBoxes"></div>
- <div class="wbtns"><button class="ghost" id="pwUndo">ひとつ もどす</button><button class="ghost" id="pwClear">この じを けす</button><button class="ghost" id="pwSkip">この じは あとで</button><button class="big" id="pwDone">つぎの じ</button></div>
+ <div class="wbtns"><button class="ghost" id="pwClose">ぜんぶ あとで</button><span class="sp"></span><button class="ghost" id="pwUndo">ひとつ けす</button><button class="ghost" id="pwClear">この じを けす</button><button class="ghost" id="pwSkip">この じは あとで</button><button class="big" id="pwDone">つぎの じ</button></div>
 </div>
 
 <div id="count">
@@ -451,10 +462,10 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 </div>
 
 <div id="write">
- <div class="wtop"><div class="wword" id="wWord"></div><button class="ghost" id="wCancel">えらびなおす</button></div>
+ <div class="wtop"><div class="wword" id="wWord"></div></div>
  <div class="wprog" id="wProg"></div>
  <div class="boxes" id="boxes"></div>
- <div class="wbtns"><button class="ghost" id="wSwap" aria-label="ひだりと みぎを いれかえる">⇄ いれかえる</button><button class="ghost" id="wPrev">まえの じ</button><button class="ghost" id="wUndo">ひとつ もどす</button><button class="ghost" id="wClear">この じを けす</button><button class="big" id="wDone">つぎの じ</button></div>
+ <div class="wbtns"><button class="ghost" id="wCancel">えらびなおす</button><span class="sp"></span><button class="ghost" id="wSwap" aria-label="ひだりと みぎを いれかえる">⇄ いれかえる</button><button class="ghost" id="wPrev">まえの じ</button><button class="ghost" id="wUndo">ひとつ けす</button><button class="ghost" id="wClear">この じを けす</button><button class="big" id="wDone">つぎの じ</button></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -540,7 +551,7 @@ $("#shelf").addEventListener("click", e => { const b = e.target.closest("button"
 $("#list").addEventListener("click", e => { const b = e.target.closest(".card"); if (!b) return; story = STORIES.find(s => s.id === b.dataset.id); renderSetup(); });
 $("#omakase").addEventListener("click", () => { const p = pool(); if (!p.length) return; story = p[Math.floor(Math.random()*p.length)]; renderSetup(); $("#start").focus(); });
 $("#start").addEventListener("click", () => { if (story) begin(); });
-$("#home").addEventListener("click", () => go("setup"));
+$("#home").addEventListener("click", askHome);
 
 /* 文字のモードに合わせた表記 */
 function show(text, s){
@@ -560,6 +571,8 @@ function wordsFor(kind){
 
 /* ---------- おはなし ---------- */
 const NB_L = ["#fffdf8","#fbf3e2","#f6e8cc","#f0dcb4","#e9cf9d","#e2c288"], NB_D = ["#2a323e","#2e3039","#322f33","#36302e","#3a3029","#3d3025"];
+// 左上の「はじめ」：つくっている とちゅうなら いちど きく（2026-12-15 先生「戻ったり色んな場所にいろんなボタンがあるから分かりづらい」）
+function askHome(){ openSheet("#homeAsk"); }
 function go(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); document.body.classList.toggle("tate", S.dir === "tate"); window.scrollTo(0,0); }
 function begin(){
   fadedPage = -1; pages = story.lines.slice(); pick = {}; hw = {}; page = 0; name.length = 0; lastOrder = {}; preset = {};
@@ -749,7 +762,6 @@ function renderPage(){
   $("#next").disabled = !!open;
   $("#next").classList.toggle("go", !open);
   $("#next").textContent = page === pages.length-1 ? (night ? "よるに よむ ほんを つくる" : "ひょうしを つくる") : "つぎへ";
-  $("#prev").style.visibility = page ? "visible" : "hidden";
 }
 $("#choices").addEventListener("click", e => {
   const b = e.target.closest(".choice"); if (!b) return;
@@ -757,7 +769,7 @@ $("#choices").addEventListener("click", e => {
   if (S.write === "1") openWrite(k, w); else { pick[k] = w; renderPage(); }
 });
 $("#next").addEventListener("click", () => { if (page < pages.length-1) { page++; renderPage(); } else openCover(); });
-$("#prev").addEventListener("click", () => { if (page) { page--; renderPage(); } });
+$("#prev").addEventListener("click", () => { if (page) { page--; renderPage(); } else go("setup"); });
 
 /* ---------- 書く ---------- */
 let penSeen = false;
@@ -958,7 +970,8 @@ function openCover(){
 }
 $("#nmUndo").addEventListener("click", () => { name.pop(); namePad.draw(); });
 $("#nmClear").addEventListener("click", () => { name.length = 0; namePad.draw(); });
-$("#cvBack").addEventListener("click", () => { go("story"); renderPage(); });
+$("#cvBack").addEventListener("click", askHome);
+$("#cvPrev").addEventListener("click", () => { go("story"); renderPage(); });
 $("#toEnd").addEventListener("click", () => makeBook()); // よまずに できあがりへ（2026-12-15 先生）
 $("#toRead").addEventListener("click", () => { page = 0; go("reread"); $("#rrTitle").textContent = show(story.title, story); renderRead(); });
 
@@ -969,7 +982,6 @@ function renderRead(){
   dots($("#rrDots"), pages.length, page);
   $("#rrNext").textContent = page === pages.length-1 ? "えほんに する" : "つぎへ";
   $("#rrNext").classList.remove("go");
-  $("#rrPrev").style.visibility = page ? "visible" : "hidden";
 }
 function traceAt(x, y){
   const el = document.elementFromPoint(x, y); const u = el && el.closest(".u"); if (!u) return;
@@ -990,9 +1002,10 @@ $("#rrPage").addEventListener("pointermove", e => { if (e.pointerId === tracing)
 $("#rrPage").addEventListener("pointerup", () => tracing = null);
 $("#rrPage").addEventListener("pointercancel", () => tracing = null);
 $("#rrNext").addEventListener("click", () => { if (page < pages.length-1) { page++; renderRead(); } else makeBook(); });
-$("#rrPrev").addEventListener("click", () => { if (page) { page--; renderRead(); } });
-$("#rrBack").addEventListener("click", () => go("cover"));
-$("#dnBack").addEventListener("click", () => { page = 0; go("reread"); renderRead(); });
+$("#rrPrev").addEventListener("click", () => { if (page) { page--; renderRead(); } else go("cover"); });
+$("#rrBack").addEventListener("click", askHome);
+$("#dnBack").addEventListener("click", () => go("title"));
+$("#dnPrev").addEventListener("click", () => { page = 0; go("reread"); renderRead(); });
 $("#again").addEventListener("click", () => { story = null; go("setup"); renderSetup(); });
 
 /* ---------- えほん（A5よこながの本：A4たてに 2ページずつ → はんぶんに きって ホチキス） ---------- */
@@ -1376,7 +1389,8 @@ $("#ltChoices").addEventListener("click", e => {
   const w = b.dataset.w;
   if (LW.word === "1") openWrite(st.k, w, nextLstep); else { pick[st.k] = w; nextLstep(); }
 });
-$("#ltBack").addEventListener("click", () => go("lsetup"));
+$("#ltBack").addEventListener("click", askHome);
+$("#ltPrev").addEventListener("click", () => go("lsetup"));
 $("#ltNext").addEventListener("click", makeLetter);
 
 /* 便箋（A4たて） */
@@ -1469,12 +1483,14 @@ $("#lSave").addEventListener("click", async () => {
     toast(e && e.code === "declined" ? "ほぞんを やめました" : "ほぞん できませんでした。えを ながおしして ほぞんしてね");
   } finally { btn.disabled = false; }
 });
-$("#ldBack").addEventListener("click", () => { go("letter"); renderLetter(); });
+$("#ldBack").addEventListener("click", () => go("title"));
+$("#ldPrev").addEventListener("click", () => { go("letter"); renderLetter(); });
 $("#lAgain").addEventListener("click", () => { tpl = null; openLsetup(); });
 
 $("#pickBook").addEventListener("click", () => { go("setup"); renderSetup(); });
 $("#pickLetter").addEventListener("click", openLsetup);
 $("#toTitle").addEventListener("click", () => go("title"));
+$("#homeYes").addEventListener("click", () => go("title"));
 renderSetup();
 }
 </script>
