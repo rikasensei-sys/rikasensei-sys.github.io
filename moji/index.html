@@ -102,6 +102,7 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 .pics img.sky,.cvpics img.sky{position:absolute;top:5%;inset-inline-end:7%;max-height:calc(var(--ih) * .62);max-width:26%;margin:0}
 .pics.hasfloat{justify-content:flex-start;padding-inline-start:5%}
 .pics img.float{position:absolute;inset-inline-start:60%;max-height:calc(var(--ih) * .55);max-width:28%;margin:0}
+.pics img.flip,.cvpics img.flip{scale:-1 1}
 .pics img.held{margin-inline-start:-10%;margin-bottom:calc(var(--ih) * .34);position:relative;z-index:1}
 @keyframes popin{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 .cvpics{display:flex;align-items:flex-end;justify-content:center;gap:12px;--ih:min(17vh,150px)}
@@ -673,6 +674,10 @@ const imgSrc = n => `img/${n}.webp`;
 // 水に うかべる 絵：{絵: {背景: 下からの たかさ（わりあい）}}（2026-12-15 先生「モモが川に浮いていない」）
 const FLOAT = {"m01-momo": {"bg-16": 0.3}};
 const floatOf = (n, scene) => (FLOAT[n] || {})[scene];
+// 絵の むき（r=みぎむき l=ひだりむき。ないものは しょうめん）。2つ いじょう ならぶ ページでは、ひだりの 絵は みぎむき・みぎの 絵は ひだりむきに して、むかいあう（2026-12-15 先生「会話しているふうに」）
+const FACE = {"ani-buta": "r", "ani-hitsuji": "r", "ani-kaba": "r", "ani-kaeru": "r", "ani-kitsune": "r", "ani-shika": "r", "ani-suzume": "r", "ani-tora": "r", "ani-uma": "r", "ani-ushi": "r", "ani-yagi": "r", "m01-ani-1": "r", "m01-ani-1-happy": "r", "m01-ani-2": "r", "m01-ani-3": "r", "m01-ani-4": "r", "m01-ani-5": "r", "m01-hero": "r", "m02-ani-1": "r", "m02-ani-2": "r", "m02-ani-3": "r", "m02-ani-5": "r", "m02-hero": "r", "m02-old": "r", "m03-ani-3": "r", "m04-hero": "r", "m04-jizo-walk": "r", "m05-naka-2": "r", "m05-naka-4": "r", "m05-naka-5": "r", "m06-ani-1": "r", "m06-ani-2": "r", "m06-ani-5": "r", "m06-hero": "r", "w01-wolf-run": "r", "w02-hero": "r", "w02-thief": "r", "w02-thief-run": "r", "w02-tower": "r", "w03-ani-2": "r", "w03-ani-4": "r", "w03-family": "r", "w03-hero": "r", "w03-naka-1": "r", "w03-naka-4": "r", "w03-naka-5": "r", "w04-hero": "r", "w05-ani-1": "r", "w06-ani-1": "r", "w06-ani-2": "r", "w06-ani-3": "r", "w06-ani-4": "r", "w06-hero": "r", "w06-kame-goal": "r", "w06-kame-walk": "r", "w06-usagi-run": "r", "ani-ashika": "l", "m02-ani-4": "l", "m06-tono": "l", "w01-wolf": "l", "w02-friends": "l", "w03-naka-2": "l", "w04-giant-chase": "l", "w05-wind": "l"};
+function flipsOf(objs){ const g = objs.filter(n => !isSky(n)); const f = new Set(); if (g.length < 2) return f;
+  if (FACE[g[0]] === "l") f.add(g[0]); if (FACE[g[g.length-1]] === "r") f.add(g[g.length-1]); return f; }
 const isSky = n => /^(item-niji|stamp-0[237]|.*-(sun|moon|star|stars|cloud|rainbow))$/.test(n);
 // 絵の大きさ：たべもの などは主人公より小さく
 function scaleOf(n){ const a = story && story.art; if (!a) return 1; for (const [k, v] of Object.entries(a.scale)) { if (pick[k] && a.words[pick[k]] === n) return v; } return 1; }
@@ -713,7 +718,8 @@ function renderPics(el, pageEl, line, pg){
   el.style.backgroundImage = r && r.scene ? `url(${imgSrc(r.scene)})` : "";
   el.classList.remove("lay0","lay1","lay2"); el.classList.add("lay" + (pg % 3));
   el.classList.toggle("hasfloat", !!(r && r.objs.some(n => floatOf(n, r.scene) != null)));
-  el.innerHTML = r ? r.objs.map(n => r.held === n ? imgTag(n).replace("<img ", '<img class="held" ') : floatOf(n, r.scene) != null ? `<img class="float" src="${imgSrc(n)}" alt="" style="bottom:${floatOf(n, r.scene)*100}%">` : imgTag(n)).join("") : "";
+  const fl = r ? flipsOf(r.objs.filter(n => floatOf(n, r.scene) == null)) : new Set();
+  el.innerHTML = r ? r.objs.map(n => fl.has(n) ? imgTag(n).replace("<img ", '<img class="flip" ') : r.held === n ? imgTag(n).replace("<img ", '<img class="held" ') : floatOf(n, r.scene) != null ? `<img class="float" src="${imgSrc(n)}" alt="" style="bottom:${floatOf(n, r.scene)*100}%">` : imgTag(n)).join("") : "";
 }
 function dots(el, n, cur){ el.innerHTML = Array.from({length:n}, (_,i) => `<i class="${i<=cur?"on":""}"></i>`).join(""); }
 function renderPage(){
@@ -1139,27 +1145,30 @@ function drawContain(ctx, im, x, y, w, h, alignBottom){
   const s = Math.min(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s;
   ctx.drawImage(im, x + (w - dw) / 2, alignBottom ? y + h - dh : y + (h - dh) / 2, dw, dh);
 }
+const FLIPPED = new Map();
+function flipped(im){ if (!im) return im; if (!FLIPPED.has(im)) { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"); g.translate(im.width, 0); g.scale(-1, 1); g.drawImage(im, 0, 0); FLIPPED.set(im, c); } return FLIPPED.get(im); }
 function drawArt(ctx, r, x, y, w, h, framed){
   if (!r) return;
+  const FL = flipsOf(r.objs.filter(n => floatOf(n, r.scene) == null)), AI = n => FL.has(n) ? flipped(ART[n]) : ART[n];
   ctx.save();
   if (r.scene && ART[r.scene]) {
     const im = ART[r.scene], s = Math.max(w / im.width, h / im.height);
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 24) : ctx.rect(x, y, w, h); ctx.clip();
     ctx.drawImage(im, x + (w - im.width*s)/2, y + (h - im.height*s)/2, im.width*s, im.height*s);
     const fl = r.objs.filter(n => ART[n] && floatOf(n, r.scene) != null);
-    fl.forEach(n => { const fh = h*.28; drawContain(ctx, ART[n], x + w*.58, y + h*(1 - floatOf(n, r.scene)*.72) - fh, w*.3, fh, true); }); // 印刷は よこながで 川が ひくく みえる
+    fl.forEach(n => { const fh = h*.28; drawContain(ctx, AI(n), x + w*.58, y + h*(1 - floatOf(n, r.scene)*.72) - fh, w*.3, fh, true); }); // 印刷は よこながで 川が ひくく みえる
     const sky = r.objs.filter(n => ART[n] && isSky(n)), gr = r.objs.filter(n => ART[n] && !isSky(n) && !fl.includes(n)), cw = (fl.length ? w*.55 : w) / Math.max(gr.length, 1);
-    sky.forEach((n, i) => drawContain(ctx, ART[n], x + w*.7 - i*w*.22, y + h*.05, w*.24, h*.34, true));
-    gr.forEach((n, i) => { const k = scaleOf(n); drawContain(ctx, ART[n], x + i*cw + cw*.08, y + h*.5 + h*.46*(1-k), cw*.84, h*.46*k, true); });
+    sky.forEach((n, i) => drawContain(ctx, AI(n), x + w*.7 - i*w*.22, y + h*.05, w*.24, h*.34, true));
+    gr.forEach((n, i) => { const k = scaleOf(n); drawContain(ctx, AI(n), x + i*cw + cw*.08, y + h*.5 + h*.46*(1-k), cw*.84, h*.46*k, true); });
   } else {
     const objs = r.objs.map(n => ART[n]).filter(Boolean), cw = w / Math.max(objs.length, 1);
     r.objs.filter(n => ART[n]).forEach((n, i) => {
       const k = scaleOf(n);
       if (r.held === n && i > 0 && ART[r.objs[i-1]]) { // 主人公の 手の たかさ（主人公が じっさいに 描かれた 高さに あわせる）
         const hi = ART[r.objs[i-1]], hh = hi.height * Math.min(cw*.9 / hi.width, h / hi.height), fh = hh * k;
-        drawContain(ctx, ART[n], x + i*cw - cw*.32, y + h - hh*.42 - fh, cw*.9, fh, true);
+        drawContain(ctx, AI(n), x + i*cw - cw*.32, y + h - hh*.42 - fh, cw*.9, fh, true);
       }
-      else drawContain(ctx, ART[n], x + i*cw + cw*.05, y + h*(1-k), cw*.9, h*k, true);
+      else drawContain(ctx, AI(n), x + i*cw + cw*.05, y + h*(1-k), cw*.9, h*k, true);
     });
   }
   ctx.restore();
