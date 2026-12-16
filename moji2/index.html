@@ -92,7 +92,7 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 .tate .page.art{flex-direction:row-reverse}
 .page.art .text{flex:1 1 52%;font-size:clamp(22px,min(3.6vw,4.6vh),38px)}
 .pics{flex:1 1 44%;position:relative;display:flex;align-items:flex-end;justify-content:center;gap:4%;align-self:stretch;--ih:min(30vh,300px)}
-.pics img{max-width:48%;object-fit:contain;animation:popin .6s ease both}
+.pics img{max-width:48%;object-fit:contain;animation:popin .2s ease both}
 .pics.scene{border-radius:14px;overflow:hidden;background:center/cover no-repeat;--ih:min(18vh,170px)}
 .pics.scene img{max-width:32%;margin-bottom:4%}
 .pics.full{align-items:center;justify-content:center;padding:0;flex:1 1 58%}
@@ -517,8 +517,8 @@ document.querySelectorAll(".seg[data-k]").forEach(g => g.addEventListener("click
   const b = e.target.closest("button"); if (!b) return;
   S[g.dataset.k] = b.dataset.v; saveS(); renderSetup();
 }));
-$("#list").addEventListener("click", e => { const b = e.target.closest(".card"); if (!b) return; story = STORIES.find(s => s.id === b.dataset.id); renderSetup(); });
-$("#omakase").addEventListener("click", () => { const p = pool(); if (!p.length) return; story = p[Math.floor(Math.random()*p.length)]; renderSetup(); $("#start").focus(); });
+$("#list").addEventListener("click", e => { const b = e.target.closest(".card"); if (!b) return; story = STORIES.find(s => s.id === b.dataset.id); preloadStory(story); renderSetup(); });
+$("#omakase").addEventListener("click", () => { const p = pool(); if (!p.length) return; story = p[Math.floor(Math.random()*p.length)]; preloadStory(story); renderSetup(); $("#start").focus(); });
 $("#start").addEventListener("click", () => { if (story) begin(); });
 $("#home").addEventListener("click", () => askHome("setup"));
 
@@ -547,7 +547,7 @@ function askHome(to){ homeTo = to; $("#homeAskQ").innerHTML = to === "lsetup" ? 
 function goHome(to){ if (to === "lsetup") openLsetup(); else { go("setup"); renderSetup(); } }
 function go(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); document.body.classList.toggle("tate", S.dir === "tate"); window.scrollTo(0,0); }
 function begin(){
-  fadedPage = -1; pick = {}; hw = {}; page = 0; name.length = 0; lastOrder = {}; preset = {}; resolvePages();
+  fadedPage = -1; pick = {}; hw = {}; page = 0; name.length = 0; lastOrder = {}; preset = {}; resolvePages(); preloadStory(story);
   $("#stTitle").textContent = titleText();
   const start = () => { go("story"); renderPage(); };
   if (S.pmodel !== "1") return start();
@@ -677,6 +677,31 @@ new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) 
 // IMG_IDS：絵が ある ID（img/ID.webp）。ドライブの「正式版 画像」から 入れたら ここに ID を たす。ない 絵は 仮の わくを 出す
 const IMG_IDS = ["C-kobuta", "C-momotaro", "M01-banana", "M01-momo", "M01-onigiri", "M01-takoyaki", "M02-banana", "M02-momo", "M02-onigiri", "M02-takoyaki", "M03", "M04", "M05", "M06", "M07-kirin", "M07-mammoth", "M07-triceratops", "M08", "M08-kirin", "M08-mammoth", "M08-triceratops", "M09-kirin", "M09-mammoth", "M09-tatakai", "M09-tatakai-mammoth", "M09-triceratops", "M10", "M11", "W01", "W02", "W03", "W04", "W04-block", "W04-ehon", "W04-fusen", "W04-ki", "W04-tissue", "W04-wara", "W05-fusen", "W05-tissue", "W05-wara", "W06-block", "W06-ehon", "W06-ki", "W07-okashi", "W07-renga", "W07-superball", "W07-uchi", "W08", "W09-okashi", "W09-renga", "W09-superball"];
 const IMG = Object.fromEntries(IMG_IDS.map(id => [id, `img/${id}.webp`]));
+const PRELOAD = {};
+function storyImgIds(st){
+  if (!st || !st.art) return [];
+  const out = new Set();
+  const add = t => {
+    if (!t) return;
+    if (Array.isArray(t)) { t.forEach(add); return; }
+    if (typeof t === "object") { Object.values(t.map || {}).forEach(add); add(t.def); return; }
+    const m = t.match(/\{(.+?)\}/);
+    if (m) {
+      const k = m[1], vals = Object.values((st.art.ids && st.art.ids[k]) || {});
+      vals.forEach(v => add(t.replace(`{${k}}`, v)));
+    } else if (IMG[t]) out.add(t);
+  };
+  st.art.pages.forEach(add);
+  add(st.art.cover);
+  return [...out];
+}
+function preloadStory(st){
+  for (const id of storyImgIds(st)) {
+    if (PRELOAD[id]) continue;
+    const im = new Image(); im.decoding = "async"; im.src = IMG[id];
+    PRELOAD[id] = im;
+  }
+}
 function fillId(t){ if (!t) return null; if (typeof t === "object") return pick[t.by] ? (t.map[pick[t.by]] || t.def) : null; // 選んだ ものに よって ちがう 絵、それ いがいは 共通の 絵
   let ok = true; const id = t.replace(/\{(.+?)\}/g, (m, k) => { const w = pick[k]; if (!w) { ok = false; return ""; } return story.art.ids[k][w]; }); return ok ? id : null; }
 const pageImgId = pg => { const t = story.art.pages[pg]; if (!Array.isArray(t)) return fillId(t); // [選んだ家の 絵, まだ ないときの 共通の 絵]
