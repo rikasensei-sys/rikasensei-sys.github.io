@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>もじで つくろう 正式版</title>
+<meta name="claude:search" content="幼児がおうちの人と一緒に、ももたろう・さんびきのこぶたの昔話で、ことばを選んで自分だけの絵本をつくるアプリ。選んだもので名前や結末が変わり、選んだことばを自分の手で書ける。縦書きの絵本として、A4を半分に切ってホチキスでとめるA5の本に印刷できる。おてがみづくりと、おうちの人の字の五十音表もある。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f7efe0,#1f2630);--paper:light-dark(#fffdf7,#2a323e);--ink:light-dark(#2b2722,#f3ecdf);
+ --soft:light-dark(#8b7f6c,#b4ab9c);--line:light-dark(#e6dac4,#3c4654);
+ --main:light-dark(#2f6f8f,#7cc0de);--mainink:light-dark(#fff,#10202a);
+ --accent:light-dark(#e8603c,#ff8a66);--glow:light-dark(#ffd95a,#e0b631);--pick:light-dark(#fff1c9,#4a4226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+/* どの画面も iPad の 1画面に おさまる（スクロールしない）。小さい画面だけ はみ出したら スクロール */
+.screen{display:none;height:100vh;height:100dvh;padding:14px clamp(14px,2.5vw,32px) 16px;gap:12px;overflow:auto}
+.screen.on{display:flex;flex-direction:column}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Zen Maru Gothic";margin:0}
+h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
+.big{min-height:60px;padding:0 28px;border-radius:30px;background:var(--main);color:var(--mainink);font-weight:700;font-size:21px;white-space:nowrap}
+.big:disabled{opacity:.35}
+.ghost{min-height:48px;padding:0 16px;border-radius:24px;border:2px solid var(--line);background:var(--paper);font-weight:700;white-space:nowrap}
+.note{font-size:14px;line-height:1.5;color:var(--soft);margin:4px 2px 0}
+.opt{background:var(--paper);border-radius:20px;padding:12px 16px}
+/* 上の帯・下の帯（どの画面も同じ形） */
+.bar{display:flex;align-items:center;gap:10px;flex:none;flex-wrap:wrap}
+.bar .t{flex:1;font:700 20px/1.2 "Zen Maru Gothic";overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:5em}
+.bar .t.k{font:600 21px/1.2 "Klee One"}
+.foot{display:flex;align-items:center;gap:12px;flex:none;justify-content:flex-end}
+.foot .note{flex:1;margin:0}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:48px;padding:0 16px;border-radius:24px;border:2px solid var(--line);background:var(--paper);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg.sm{gap:0;flex-wrap:nowrap}
+.seg.sm button{min-height:46px;padding:0 13px;border-radius:0;margin-inline-start:-2px}
+.seg.sm button:first-child{border-radius:23px 0 0 23px;margin:0}.seg.sm button:last-child{border-radius:0 23px 23px 0}
+.parent{border-style:dashed}
+
+/* タイトル */
+.ttl{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,16px);text-align:center}
+.ttl h1{font-size:clamp(40px,min(7vw,8vh),64px);color:var(--main)}
+.pick2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;width:min(100%,900px)}
+.maker{background:var(--paper);border-radius:30px;padding:clamp(14px,2.4vh,22px) 22px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 6px 0 var(--line);border:3px solid var(--line)}
+.maker:active{transform:translateY(4px);box-shadow:none}
+.shimg{height:1.6em;width:auto;vertical-align:middle;margin-right:.3em}
+.mkimg{height:min(22vh,190px);width:auto;max-width:100%;object-fit:contain}
+.maker svg{height:min(22vh,190px);width:auto;max-width:100%;background:var(--main);border-radius:20px;padding:12px}
+.maker b{font:700 clamp(24px,3.6vh,30px)/1.2 "Zen Maru Gothic"}
+.maker span{font-size:15px;color:var(--soft)}
+@media (orientation:portrait){.pick2{grid-template-columns:1fr;width:min(100%,560px)}}
+
+/* えほん：おはなしを えらぶ */
+.list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;align-content:start;padding:2px}
+.card{background:var(--paper);border-radius:18px;padding:10px 12px;text-align:start;min-height:80px;border:3px solid transparent;font:600 19px/1.35 "Klee One";overflow:hidden}
+.soonmsg{grid-column:1/-1;text-align:center;font:700 22px/1.8 "Zen Maru Gothic";margin:auto;padding:40px 0;opacity:.75}
+#list .card{min-height:0;font-size:clamp(22px,3.4vh,30px);line-height:1.3;padding:18px 20px}
+#list{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card.hasimg{display:flex;align-items:center;gap:10px}
+.cimg{height:clamp(40px,7.5vh,56px);width:clamp(40px,7.5vh,56px);object-fit:contain;flex:none}
+.card small{display:block;font:500 13px/1.4 "Zen Maru Gothic";color:var(--soft);margin-top:4px}
+#list .card>span{word-break:keep-all;overflow-wrap:anywhere}
+#list .card small{font-size:clamp(11px,1.8vh,13px);margin-top:2px;white-space:nowrap}
+.card[aria-pressed=true]{border-color:var(--accent);background:var(--pick)}
+.shelf{flex:none}
+
+/* おうちの ひとの パネル（重ねて出す） */
+.ov{position:fixed;inset:0;z-index:7;background:#0006;display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vw,30px)}
+.panel{background:var(--bg);border-radius:24px;width:min(100%,900px);max-height:100%;overflow:auto;padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px}
+.popts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.panel .list{flex:none;overflow:visible}
+
+/* おはなしの ページ */
+.dots{display:flex;gap:6px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--accent)}
+.book{flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(8px,1.4vh,14px);align-items:center}
+.page{flex:1;min-height:0;background:var(--paper);border-radius:10px 26px 26px 10px;box-shadow:0 10px 30px #0002,inset 14px 0 18px -14px #0003;width:min(100%,1000px);padding:clamp(16px,3vw,40px);display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden}
+.text{font:600 clamp(24px,min(4.4vw,5.4vh),44px)/1.9 "Klee One";letter-spacing:.04em;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+.nw{white-space:nowrap}
+#shelf .soon{font-size:11px;margin-inline-start:6px;opacity:.7}
+.text .u{white-space:nowrap}
+.tate .text{writing-mode:vertical-rl;text-orientation:mixed;max-height:100%;line-height:2}
+.page .text{min-width:0;min-height:0;overflow:hidden}
+.page.art{gap:clamp(16px,3vw,36px)}
+.tate .page.art{flex-direction:row-reverse}
+.page.art .text{flex:1 1 52%;font-size:clamp(22px,min(3.6vw,4.6vh),38px)}
+.pics{flex:1 1 44%;position:relative;display:flex;align-items:flex-end;justify-content:center;gap:4%;align-self:stretch;--ih:min(30vh,300px)}
+.pics img{max-width:48%;object-fit:contain;animation:popin .2s ease both}
+.pics.scene{border-radius:14px;overflow:hidden;background:center/cover no-repeat;--ih:min(18vh,170px)}
+.pics.scene img{max-width:32%;margin-bottom:4%}
+.pics.full{align-items:center;justify-content:center;padding:0;flex:1 1 58%}
+.page.art:has(.pics.full) .text{flex:1 1 40%}
+.pics.full img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.ph{width:100%;height:100%;border:3px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--soft);text-align:center;padding:12px}
+.ph b{font:700 clamp(16px,2.4vh,22px)/1.4 "Zen Maru Gothic"}.ph small{font-size:13px;letter-spacing:.04em}
+.cvpics img{max-height:var(--ih);max-width:100%;border-radius:10px}
+/* ページごとに 絵の ならびを すこし かえる */
+.pics.lay1{justify-content:flex-start;padding-inline-start:4%}
+.pics.lay2{justify-content:flex-end;padding-inline-end:4%}
+.pics.lay2 img:first-child{margin-bottom:5%}
+/* 手に もつ もの：地面ではなく 主人公の 手の たかさに */
+.pics img.sky,.cvpics img.sky{position:absolute;top:5%;inset-inline-end:7%;max-height:calc(var(--ih) * .62);max-width:26%;margin:0}
+.pics.big{justify-content:center;align-items:center;padding:0}
+.pics.big img{max-height:92%!important;max-width:92%;margin:0}
+.pics.hasfloat{justify-content:flex-start;padding-inline-start:5%}
+.pics img.float{position:absolute;inset-inline-start:60%;max-height:calc(var(--ih) * .55);max-width:28%;margin:0}
+.pics img.float[src*="chimney"]{max-height:calc(var(--ih) * .9);max-width:34%}
+.pics img.flip,.cvpics img.flip{scale:-1 1}
+.pics img.held{margin-inline-start:-10%;margin-bottom:calc(var(--ih) * .34);position:relative;z-index:1}
+@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.cvpics{display:flex;align-items:flex-end;justify-content:center;gap:12px;--ih:min(17vh,150px)}
+.cvpics:empty{display:none}
+.cvpics img{max-width:30%;object-fit:contain}
+#cvPics{--ih:min(30vh,280px)}#cvPics img{max-width:100%}
+.cvpics img.held{margin-inline-start:-8%;margin-bottom:calc(var(--ih) * .34);position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.pics img{animation:none}}
+.u{border-radius:8px;transition:background .15s}
+.u.lit{background:var(--glow);color:#2b2722}
+.slot.wlit{animation:wglow 1.6s ease-out}
+@keyframes wglow{0%{box-shadow:0 0 0 0 var(--glow)}40%{box-shadow:0 0 0 14px var(--glow)}100%{box-shadow:0 0 0 0 transparent}}
+#story.night .page{background:var(--nb);transition:background 2.5s ease}
+#story.night .page .text{color:light-dark(#3a2f22,#efe2c8)}
+.fade{opacity:0;filter:blur(6px);animation:nfade 1.5s ease forwards}
+@keyframes nfade{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+.slot{display:inline-block;min-width:3.2em;border:3px dashed var(--accent);border-radius:12px;padding:0 .2em;color:var(--accent);text-align:center}
+.tate .slot{min-width:0;min-height:3.2em}
+.slot.filled{border-style:solid;border-color:var(--line);color:var(--ink);background:var(--pick)}
+.hw{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.15em}
+.hw svg{width:100%;height:100%;display:block}
+.ask{font-size:15px;color:var(--soft);text-align:center;margin:0;min-height:1.5em;flex:none}
+.choices{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;flex:none}
+.choice{min-width:150px;min-height:clamp(64px,10vh,84px);padding:0 22px;border-radius:22px;background:var(--paper);border:3px solid var(--line);font:600 clamp(28px,4.4vh,36px)/1 "Klee One";box-shadow:0 4px 0 var(--line)}
+.choice:active{transform:translateY(3px);box-shadow:none}
+.nav{display:flex;justify-content:space-between;gap:12px;width:min(100%,1000px);flex:none}
+.go{animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+
+/* 書く（重ねて出す） */
+#write,#pwrite{position:fixed;inset:0;background:var(--bg);z-index:5;padding:14px clamp(12px,3vw,36px) 16px;display:none;flex-direction:column;gap:12px}
+#write.on,#pwrite.on{display:flex}
+#pwrite{z-index:6}
+.pnote{flex:1;font-weight:700;font-size:17px;line-height:1.5}
+.wtop{display:flex;align-items:center;gap:14px}
+.wword{font:600 clamp(28px,5vw,54px)/1.1 "Klee One";flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wprog{display:flex;gap:8px;justify-content:safe center;flex-wrap:nowrap;overflow-x:auto;flex:none;padding:2px}
+.wprog span{flex:none}
+.wprog span{font:600 30px/1 "Klee One";width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--paper);border:2px solid var(--line);color:var(--soft)}
+.wprog span.done{color:var(--ink)}
+.wprog span.now{border-color:var(--accent);color:var(--ink);background:var(--pick)}
+.boxes{flex:1;min-height:0;display:flex;gap:clamp(14px,3vw,40px);align-items:center;justify-content:center}
+.boxes.col{flex-direction:column}
+.boxes.swap{flex-direction:row-reverse}
+.boxes.col.swap{flex-direction:column-reverse}
+.wcell{display:flex;flex-direction:column;align-items:center;gap:6px}
+.wcell .lab{font-size:16px;color:var(--soft)}
+.mbox{position:relative;width:var(--bx);height:var(--bx);background:var(--paper);border-radius:14px;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font:400 calc(var(--bx)*.78)/1 "Klee One";color:var(--ink)}
+.mbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.box{position:relative;width:var(--bx);height:var(--bx);background:var(--paper);border-radius:14px;border:3px solid var(--line);touch-action:none}
+.box.cur{border-color:var(--accent);border-width:4px}
+.box .model{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 calc(var(--bx)*.78)/1 "Klee One";color:var(--ink);opacity:.16;pointer-events:none}
+.box .mcv{position:absolute;inset:0;opacity:.16;pointer-events:none}
+.box .cross{position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat;opacity:.8}
+.box canvas{position:absolute;inset:0;width:100%;height:100%}
+.wbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;flex:none}
+
+/* かぞえる：かく まえに 音の かずだけ まるが でる */
+#count{position:fixed;inset:0;background:var(--bg);z-index:5;padding:14px clamp(12px,3vw,36px) 16px;display:none;flex-direction:column;gap:12px;align-items:center}
+#count.on{display:flex}
+.cask{font:700 clamp(22px,3.4vh,30px)/1.4 "Zen Maru Gothic";text-align:center;margin:0}
+.cdots{flex:1;min-height:0;display:flex;flex-wrap:wrap;gap:clamp(12px,2.4vw,28px);align-items:center;justify-content:center;align-content:center;width:100%}
+.cdot{width:var(--cd);height:var(--cd);border-radius:50%;border:5px dashed var(--accent);background:var(--paper);display:flex;align-items:center;justify-content:center;font:600 calc(var(--cd)*.56)/1 "Klee One";color:transparent;transition:background .2s,transform .2s}
+.cdot.lit{border-style:solid;border-color:var(--glow);background:var(--glow);color:#2b2722;transform:scale(1.06)}
+.cdot .hw{width:70%;height:70%;vertical-align:0}
+.cdot:not(.lit) .hw{visibility:hidden}
+.cdone{min-height:1.6em}
+
+/* 表紙 */
+.endbtns{display:flex;gap:clamp(12px,2vw,20px);align-items:center;justify-content:center;width:100%}
+.endbtns .sp,.wbtns .sp{flex:1}
+.side .endbtns{flex-wrap:wrap;margin-top:auto}.side .endbtns .sp{display:none}.side .endbtns .big{flex:1 0 100%;order:3}.side .endbtns .ghost{flex:1 1 auto}
+.homeb{display:inline-flex;align-items:center;gap:6px}.homeb svg{width:1.25em;height:1.25em}
+.panel.ask{max-width:520px;text-align:center;padding:28px}.askq{font:700 clamp(20px,2.4vw,26px)/1.6 "Zen Maru Gothic";margin:0 0 22px}
+.coverwrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,18px)}
+.cover{background:var(--paper);border-radius:10px 26px 26px 10px;box-shadow:0 10px 30px #0002;width:min(100%,560px);min-height:0;max-height:100%;overflow:hidden;padding:clamp(14px,2.4vh,28px);display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,16px);border:10px solid var(--pick)}
+.cover .ct{font:600 clamp(26px,min(5vw,5vh),42px)/1.3 "Klee One";text-align:center}
+.nlab{font-size:17px;align-self:flex-start}
+.namebox{position:relative;width:100%;height:clamp(90px,16vh,150px);flex:none;border-radius:14px;border:3px dashed var(--accent);background:var(--paper);touch-action:none}
+.namebox canvas{position:absolute;inset:0;width:100%;height:100%}
+.namebox span{position:absolute;left:12px;top:6px;font-size:15px;color:var(--soft);pointer-events:none}
+
+/* できあがり（えほん・おてがみ）：左に みほん、右に ほぞんと つくりかた */
+.out{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,330px);gap:18px}
+.pv{min-height:0;display:flex;align-items:center;justify-content:center}
+.preview{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 6px 24px #0002;background:#fff}
+.side{display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0}
+.side .row{display:flex;flex-direction:column;gap:10px}
+.side .note{margin:0}
+.steps{counter-reset:s;padding:0;margin:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.steps li{background:var(--paper);border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.45;display:flex;align-items:flex-start;gap:8px}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700}
+@media (orientation:portrait){
+ .out{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ .side .row{flex-direction:row}.side .row>*{flex:1}
+ .steps{display:grid;grid-template-columns:1fr 1fr}
+}
+
+/* おてがみ：じゅんび */
+.lwrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+.lcol{display:flex;flex-direction:column;gap:12px;min-height:0}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lwords{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.lwords input{font:600 19px "Klee One"}
+.lwords b{font-size:15px}
+.lwords .seg button{min-height:42px;padding:0 13px;font:600 19px "Klee One"}
+.lwords .seg button[data-v=""]{font:700 14px "Zen Maru Gothic"}
+.fld{display:flex;flex-direction:column;gap:4px;font-weight:700}
+.fld input{font:600 22px "Klee One";padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);min-height:52px;-webkit-user-select:text;user-select:text}
+.fld textarea{font:600 20px/1.6 "Klee One";padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);min-height:150px;resize:vertical;-webkit-user-select:text;user-select:text}
+.lprev{flex:1;min-height:0;display:flex;flex-direction:column}
+.lprev h2 small{font:500 13px "Zen Maru Gothic";color:var(--accent);margin-inline-start:8px}
+.ltext{flex:1;min-height:0;overflow:auto;font:600 clamp(19px,3vh,26px)/1.75 "Klee One";background:var(--pick);border-radius:14px;padding:10px 16px;margin-bottom:10px;white-space:pre-line}
+.lprev .wbtns{justify-content:flex-start}
+.pcol{display:flex;flex-direction:column;min-height:0}
+.papers{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+.paper{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:3px;padding:5px;border-radius:14px;background:var(--paper);border:3px solid transparent;font-size:12px;line-height:1.25;text-align:center;min-height:0}
+.paper canvas{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px #0003)}
+.paper[aria-pressed=true]{border-color:var(--accent);background:var(--pick)}
+.lpage{border-radius:18px}
+.lpage .text{font-size:clamp(20px,min(3.4vw,4.2vh),34px)}
+@media (orientation:portrait){
+ .lwrap{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,.75fr)}
+ .papers{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+}
+
+/* おうちの ひとの じ */
+.pgrid{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:row-reverse;flex-wrap:wrap;align-content:flex-start;gap:18px 26px;padding:2px;--gc:clamp(40px,min(calc((100vw - 140px) / 11 - 6px),calc((100dvh - 260px) / 5 - 6px)),76px)}
+@media (orientation:landscape){.pgrid{--gc:clamp(36px,min(calc((100vw - 150px) / 19 - 6px),calc((100dvh - 260px) / 5 - 6px)),76px)}}
+.gblock{display:flex;flex-direction:column;gap:6px;align-items:flex-end}.gblock>b{font-size:14px;color:var(--soft)}
+.gtab{display:grid;direction:rtl;grid-auto-flow:column;grid-template-rows:repeat(5,var(--gc));grid-auto-columns:var(--gc);gap:6px}
+.gtab button{font-size:calc(var(--gc) * .5)!important}
+.pgrid button{width:var(--gc);height:var(--gc);border-radius:12px;background:var(--paper);border:2px solid var(--line);font:400 32px/1 "Klee One";color:var(--soft);display:flex;align-items:center;justify-content:center;padding:0}
+.pgrid button.has{color:var(--ink);border-color:var(--main)}
+.pgrid .hw{width:78%;height:78%;vertical-align:0}
+.foot.wrap{flex-wrap:wrap;justify-content:flex-start}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:24px;z-index:9;display:none;max-width:90vw}
+@media (orientation:portrait){.page.art,.tate .page.art{flex-direction:column}.page.art .text{flex:1 1 55%}.tate .page.art .text{align-self:center;width:auto;max-width:100%}.page.art .text{font-size:clamp(24px,min(5.2vw,3.6vh),46px)}.pics{flex:1 1 40%;width:100%}}
+@media (max-width:700px){.names{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.go{animation:none}.u{transition:none}.fade{animation-duration:.01s}}
+</style>
+</head>
+<body>
+
+<section id="title" class="screen on">
+ <div class="ttl">
+  <h1>もじで つくろう</h1>
+  <p class="note" style="font-size:17px;margin:0">どっちを つくる？</p>
+  <div class="pick2">
+   <button class="maker" id="pickBook">
+    <img class="mkimg" src="img/ui-ehon.webp" alt="">
+    <b>えほんを つくる</b><span>おはなしに ことばを いれて じぶんだけの えほん</span>
+   </button>
+   <button class="maker" id="pickLetter">
+    <img class="mkimg" src="img/ui-tegami.webp" alt="">
+    <b>おてがみを かく</b><span>すきな ことばを えらんで、じぶんの じで おてがみ</span>
+   </button>
+  </div>
+ </div>
+</section>
+
+<section id="setup" class="screen">
+ <div class="bar">
+  <button class="ghost homeb" id="toTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button>
+  <div class="t">どの おはなしに する？</div>
+  <button class="ghost parent" data-open="#settings">おうちの ひと</button>
+ </div>
+ <div class="list" id="list"></div>
+ <div class="foot">
+  <p class="note">えらんだ もので、なまえや おはなしの おわりが かわるよ。</p>
+  <button class="ghost" id="omakase">おまかせ</button>
+  <button class="big" id="start" disabled>はじめる</button>
+ </div>
+</section>
+
+<section id="story" class="screen">
+ <div class="bar"><button class="ghost homeb" id="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t k" id="stTitle"></div><div class="dots" id="dots"></div></div>
+ <div class="book">
+  <div class="page" id="stPage"><div class="text" id="text"></div><div class="pics" id="pics" hidden></div></div>
+  <p class="ask" id="ask"></p>
+  <div class="choices" id="choices"></div>
+  <div class="nav"><button class="ghost" id="prev">まえ</button><button class="big" id="next">つぎへ</button></div>
+ </div>
+</section>
+
+<section id="cover" class="screen">
+ <div class="bar"><button class="ghost homeb" id="cvBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t">ひょうしに なまえを かこう</div></div>
+ <div class="coverwrap">
+  <div class="cover">
+   <div class="ct" id="cvTitle"></div>
+   <div class="cvpics" id="cvPics"></div>
+   <div class="nlab">さく（かいた ひと）</div>
+   <div class="namebox" id="namebox"><span>ここに なまえを かいてね</span><canvas></canvas></div>
+   <div class="wbtns"><button class="ghost" id="nmUndo">ひとつ けす</button><button class="ghost" id="nmClear">ぜんぶ けす</button></div>
+  </div>
+  <div class="endbtns"><button class="ghost" id="cvPrev">まえ</button><span class="sp"></span><button class="ghost" id="toEnd">おしまいにする</button><button class="big" id="toRead">よんでみよう</button></div>
+ </div>
+</section>
+
+<section id="reread" class="screen">
+ <div class="bar"><button class="ghost homeb" id="rrBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t k" id="rrTitle"></div><div class="dots" id="rrDots"></div></div>
+ <div class="book">
+  <div class="page" id="rrPage"><div class="text" id="rrText"></div></div>
+  <p class="ask">もじを ゆびで なぞると ひかるよ。ひかった ところを おうちのひとが よんでね。</p>
+  <div class="nav"><button class="ghost" id="rrPrev">まえ</button><button class="big" id="rrNext">つぎへ</button></div>
+ </div>
+</section>
+
+<section id="done" class="screen">
+ <div class="bar"><button class="ghost homeb" id="dnBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t">えほんが できたよ</div></div>
+ <div class="out">
+  <div class="pv"><img class="preview" id="preview" alt="いんさつする えほんの ページ"></div>
+  <div class="side">
+   <p class="note" id="saveNote">A4たて・かたほうの めんだけに、「じっさいの おおきさ（100%）」で いんさつ。</p>
+   <ol class="steps">
+    <li>A4の かみに、かたほうの めんだけ いんさつ</li>
+    <li>まんなかの せん（✂）で はんぶんに きる</li>
+    <li>ページの じゅんに かさねる（ばんごうが ついているよ）</li>
+    <li>しるしの ところを ホチキスで 2かしょ とめて できあがり</li>
+   </ol>
+   <div class="endbtns"><button class="ghost" id="dnPrev">まえ</button><span class="sp"></span><button class="ghost" id="again">ほかの おはなしも つくる</button><button class="big" id="save">PDFを ほぞんする</button></div>
+  </div>
+ </div>
+</section>
+
+<section id="lsetup" class="screen">
+ <div class="bar">
+  <button class="ghost homeb" id="lsBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button>
+  <div class="t">おてがみを かく</div>
+  <button class="ghost parent" data-open="#settings">おうちの ひと</button>
+ </div>
+ <div class="lwrap">
+  <div class="lcol">
+   <div class="opt names">
+    <label class="fld">だれに？（あいての なまえ）<input id="lsTo" maxlength="10" placeholder="れい：ゆいちゃん、ばあば" autocomplete="off"></label>
+    <label class="fld">だれから？（じぶんの なまえ）<input id="lsFrom" maxlength="10" placeholder="れい：はると" autocomplete="off"></label>
+    <div class="lwords" id="lsWords"></div>
+   </div>
+   <div class="opt lprev">
+    <h2>きょうの おてがみ<small id="lsMine" hidden>おうちの ひとが つくった ぶん</small></h2>
+    <div class="ltext" id="lsText"></div>
+    <div class="wbtns"><button class="ghost" id="lsOther">べつの おてがみ</button><button class="ghost" id="lsList">いちらんから えらぶ</button><button class="ghost parent" id="lsMake">ぶんを じぶんで つくる</button></div>
+   </div>
+  </div>
+  <div class="opt pcol"><h2>びんせんを えらぼう</h2><div class="papers" id="papers"></div></div>
+ </div>
+ <div class="foot"><p class="note"><span id="lsWhy"></span> なまえは この iPad の なかだけで つかいます。</p><button class="big" id="lsStart">かきはじめる</button></div>
+</section>
+
+<section id="letter" class="screen">
+ <div class="bar"><button class="ghost homeb" id="ltBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t k" id="ltTitle"></div></div>
+ <div class="book">
+  <div class="page lpage" id="ltPage"><div class="text" id="ltText"></div></div>
+  <p class="ask" id="ltAsk"></p>
+  <div class="choices" id="ltChoices"></div>
+  <div class="nav"><button class="ghost" id="ltPrev">まえ</button><button class="big" id="ltNext">びんせんに する</button></div>
+ </div>
+</section>
+
+<section id="ldone" class="screen">
+ <div class="bar"><button class="ghost homeb" id="ldBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>はじめ</button><div class="t">おてがみが できたよ</div></div>
+ <div class="out">
+  <div class="pv"><img class="preview" id="lPreview" alt="いんさつする びんせん（A4 たて 1まい）"></div>
+  <div class="side">
+   
+   <p class="note">A4たて・かたほうの めんだけに、「じっさいの おおきさ（100%）」で いんさつ。</p>
+   <ol class="steps">
+    <li>A4の かみを たてに して いんさつ</li>
+    <li>うえの あいている ところに すきな えを かく</li>
+    <li>まるの ところに シールを はる</li>
+    <li>まんなかの せんで はんぶんに おって、あいてに わたす</li>
+   </ol>
+   <div class="endbtns"><button class="ghost" id="ldPrev">まえ</button><span class="sp"></span><button class="ghost" id="lAgain">もう いちまい かく</button><button class="big" id="lSave">PDFを ほぞんする</button></div>
+  </div>
+ </div>
+</section>
+
+<section id="pdict" class="screen">
+ <div class="bar"><button class="ghost" id="pdBack">とじる</button><div class="t">おうちの ひとの じ</div><div class="seg sm" id="pdTab"><button data-v="hira">ひらがな</button><button data-v="kata">カタカナ</button></div></div>
+ <p class="note" style="margin:0">じを おすと かけます（かきなおしも できます）。こどもが かく ときの みほんと、えらぶ ことばに つかいます。<b id="pdCount"></b></p>
+ <div class="pgrid" id="pdGrid"></div>
+ <div class="foot wrap">
+  <button class="ghost" id="pdExport">ファイルに ほぞん</button><button class="ghost" id="pdImport">ファイルから よみこむ</button><button class="ghost" id="pdReset">ぜんぶ けす</button>
+  <p class="note">ファイルに して おくと、ブラウザの データが きえても もどせます。ほかの iPad にも うつせます。</p>
+  <input type="file" id="pdFile" accept=".json,application/json" hidden>
+ </div>
+</section>
+
+<!-- おうちの ひとの パネル -->
+<div class="ov" id="settings" hidden>
+ <div class="panel" role="dialog" aria-label="おうちの ひとの せってい">
+  <div class="bar"><div class="t">おうちの ひとへ</div><button class="big" data-close>とじる</button></div>
+  <p class="note" style="margin:0">はじめは いっしょに。えらぶ ことばは、ゆびさしながら よんで あげてください。</p>
+  <div class="popts">
+   <div class="opt"><h2>えらんだ ことばを</h2><div class="seg" data-k="write"><button data-v="1">じぶんで かく</button><button data-v="0">かかない</button></div>
+    <p class="note">かくときは Apple Pencil か ゆびで。</p></div>
+   <div class="opt"><h2>かく もの</h2><div class="seg" data-k="input"><button data-v="pen">ペン</button><button data-v="finger">ゆび</button></div>
+    <p class="note">「ペン」は Apple Pencil だけで かけます。てのひらが ふれても せんが でません。</p></div>
+   <div class="opt"><h2>みほんの うすい じ</h2><div class="seg" data-k="model"><button data-v="1">だす</button><button data-v="0">ださない</button></div>
+    <p class="note">かく ますの なかに うすく みほんを だします。</p></div>
+   <div class="opt"><h2>おうちの ひとの みほん</h2><div class="seg" data-k="pmodel"><button data-v="1">かく</button><button data-v="0">かかない</button></div>
+    <p class="note">はじめに おうちの ひとが じを かくと、こどもの みほんや えらぶ ことばが その じに なります。いちど かいた じは つぎから かきません。</p></div>
+   <div class="opt" id="shLetter"><h2>おてがみで こどもが かく ところ</h2>
+    <div class="seg" data-lk="to"><button data-v="1">あいての なまえ</button></div>
+    <div class="seg" data-lk="word" style="margin-top:8px"><button data-v="1">えらんだ ことば・ぶん</button></div>
+    <div class="seg" data-lk="from" style="margin-top:8px"><button data-v="1">じぶんの なまえ</button></div>
+    <p class="note">えらんで いない ところは、いんさつの じで はいります。</p></div>
+  </div>
+  <div class="wbtns" style="justify-content:flex-start"><button class="ghost parent" id="shPdict">かいた じの いちらん・かきなおし・ファイルに ほぞん</button></div>
+  <div class="opt"><h2>バックアップ</h2>
+   <div class="wbtns" style="justify-content:flex-start"><button class="ghost" id="bkSave">ぜんぶを ファイルに ほぞん</button><button class="ghost" id="bkLoad">ファイルから もどす</button></div>
+   <p class="note">おうちの ひとの じ・せってい・なまえなどを 1つの ファイルに します。iPad の Safari は、しばらく ひらかないと データを けすことが あります。ときどき ほぞんして おくと あんしんです（ホーム がめんに ついか すると けされにくく なります）。</p>
+   <input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+ </div>
+</div>
+
+<div class="ov" id="homeAsk" hidden>
+ <div class="panel ask">
+  <p class="askq" id="homeAskQ"></p>
+  <div class="endbtns"><button class="ghost" data-close>つづける</button><button class="big" id="homeYes" data-close>もどる</button></div>
+ </div>
+</div>
+<div class="ov" id="lsPick" hidden>
+ <div class="panel">
+  <div class="bar"><div class="t">おてがみを えらぶ</div><button class="ghost" data-close>とじる</button></div>
+  <div class="list" id="lsAll"></div>
+ </div>
+</div>
+
+<div class="ov" id="lsMakeOv" hidden>
+ <div class="panel" style="width:min(100%,640px)">
+  <div class="bar"><div class="t">ぶんを じぶんで つくる</div></div>
+  <label class="fld">おうちの ひとが うちます（4ぎょう・60じ まで）<textarea id="lsBody" maxlength="60" placeholder="れい：いつも あそんでくれて ありがとう" autocomplete="off"></textarea></label>
+  <p class="note" style="margin:0">「あいての なまえへ」と「じぶんの なまえより」は じどうで つきます。</p>
+  <div class="wbtns" style="justify-content:flex-end"><button class="ghost" id="bdClear">けして もとの おてがみに もどす</button><button class="big" data-close>これで いい</button></div>
+ </div>
+</div>
+
+<div id="pwrite">
+ <div class="wtop"><div class="pnote" id="pwNote"></div></div>
+ <div class="wprog" id="pwProg"></div>
+ <div class="boxes" id="pwBoxes"></div>
+ <div class="wbtns"><button class="ghost" id="pwClose">ぜんぶ あとで</button><span class="sp"></span><button class="ghost" id="pwUndo">ひとつ けす</button><button class="ghost" id="pwClear">この じを けす</button><button class="ghost" id="pwSkip">この じは あとで</button><button class="big" id="pwDone">つぎの じ</button></div>
+</div>
+
+<div id="write">
+ <div class="wtop"><div class="wword" id="wWord"></div></div>
+ <div class="wprog" id="wProg"></div>
+ <div class="boxes" id="boxes"></div>
+ <div class="wbtns"><button class="ghost" id="wCancel">えらびなおす</button><span class="sp"></span><button class="ghost" id="wSwap" aria-label="ひだりと みぎを いれかえる">⇄ いれかえる</button><button class="ghost" id="wPrev">まえの じ</button><button class="ghost" id="wUndo">ひとつ けす</button><button class="ghost" id="wClear">この じを けす</button><button class="big" id="wDone">つぎの じ</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const STORIES = [{"id": "M", "title": "ももたろう", "sub": "なにが ながれて くるかな？", "bookTitle": "【もの】たろう", "choices": {"もの": ["もも", "おにぎり", "たこやき", "バナナ"], "なかま": ["マンモス", "トリケラトプス", "キリン"]}, "lines": ["むかし　むかし、おばあさんが　かわで　せんたくを　していると、おおきな　【もの】が　どんぶらこ、どんぶらこと　ながれて　きました。", {"by": "もの", "alt": {"もも": "おうちに　もって　かえって、おじいさんと　【もの】を　ぱかっと　わると、なかから　げんきな　あかちゃんが　「おぎゃあ！」と　うまれました。", "おにぎり": "おうちに　もって　かえると、【もの】が　ぱかっと　われて、なかから　うめぼしでは　なく、げんきな　あかちゃんが　「おぎゃあ！」と　うまれました。", "たこやき": "おうちに　もって　かえって、あつあつの　【もの】を　そっと　わると、なかから　たこでは　なく、げんきな　あかちゃんが　「おぎゃあ！」と　うまれました。", "バナナ": "おうちに　もって　かえって、おじいさんと　【もの】の　かわを　むくと、なかから　げんきな　あかちゃんが　「おぎゃあ！」と　うまれました。"}}, "おじいさんと　おばあさんは、【もの】たろうと　なまえを　つけました。ぐんぐん　おおきく　なった　【もの】たろうは　「おにを　たいじしに　いって　きます！」　おばあさんは　きびだんごを　もたせて　くれました。", "むらの　はずれで、いぬに　であいました。「きびだんごを　ひとつ　ください。おともします」「あげましょう」と、いぬが　なかまに　なりました。", "やまみちで、さるに　であいました。「ひとつ　ください。おともします」と、さるも　なかまに　なりました。", "もりの　まえで、きじに　であいました。「ひとつ　ください。おともします」と、きじも　なかまに　なりました。", "おかの　うえで、なんと　【なかま】が　どどどっと　かけて　きました。「ぼくにも　きびだんごを　ください。おともします！」", "みんなで　うみを　わたると、むこうに　おにがしまが　みえて　きました。「さあ、いくぞ！」", {"by": "なかま", "alt": {"マンモス": "おにたちが　あばれだしました。そこで　【なかま】が　つめたい　いきを　ふーっ！　おにたちは　かちこちに　こおって、うごけなく　なりました。", "トリケラトプス": "おにがしまの　もんは　ぴったり　しまって　います。そこで　【なかま】が　つので　どーん！　おおきな　もんを　つきやぶりました。", "キリン": "たかい　へいの　うえで、おにが　もんの　かぎを　もって　みはって　います。そこで　【なかま】が　ながい　くびを　のばして、おにから　かぎを　ひょいっと　とりました。"}}, {"by": "なかま", "alt": {"マンモス": "こおって　うごけない　おにたちに、いぬが　かみつき、さるが　ひっかき、きじが　つつきます。「まいった、まいった！」", "トリケラトプス": "おにたちが　とびだして　きました。いぬが　かみつき、さるが　ひっかき、きじが　つつきます。「まいった、まいった！」", "キリン": "おにたちが　とびだして　きました。いぬが　かみつき、さるが　ひっかき、きじが　つつきます。「まいった、まいった！」"}}, "おにたちは　すっかり　まいって、「ごめんなさい。もう　わるいことは　しません」と、たからものを　かえしました。", "【もの】たろうたちは　たからものを　もって　むらへ　かえりました。おじいさんと　おばあさんは　おおよろこびでした。"], "art": {"cover": "C-momotaro", "pages": ["M01-{もの}", "M02-{もの}", "M03", "M04", "M05", "M06", "M07-{なかま}", ["M08-{なかま}", "M08"], "M09-{なかま}", {"by": "なかま", "map": {"マンモス": "M09-tatakai-mammoth"}, "def": "M09-tatakai"}, "M10", "M11"], "ids": {"もの": {"もも": "momo", "おにぎり": "onigiri", "たこやき": "takoyaki", "バナナ": "banana"}, "なかま": {"マンモス": "mammoth", "トリケラトプス": "triceratops", "キリン": "kirin"}}}}, {"id": "W", "title": "さんびきの こぶた", "sub": "どんな おうちを たてる？", "bookTitle": "さんびきの　こぶた", "choices": {"いっけんめ": ["わら", "ティッシュ", "ふうせん"], "にけんめ": ["き", "つみき", "えほん"], "さんけんめ": ["レンガ", "おかし", "スーパーボール"]}, "lines": ["むかし　むかし、さんびきの　こぶたが　おかあさんに　「いって　きます！」と　てを　ふって、じぶんの　おうちを　たてに　でかけました。", "きいろい　ふくの　こぶたは　【いっけんめ】で、あおい　ふくの　こぶたは　【にけんめ】で、あっというまに　おうちを　たてて　あそびはじめました。", "あかい　ふくの　こぶたは　「すてきな　おうちに　するぞ」と、【さんけんめ】で　こつこつ　ていねいに　おうちを　たてました。", "ある　ひ、おなかを　すかせた　おおかみが　【いっけんめ】の　おうちに　やって　きました。「あけろ！　あけないと　ふきとばすぞ！」", {"by": "いっけんめ", "alt": {"わら": "おおかみが　「ふーっ！」と　ふくと、【いっけんめ】の　おうちは　ばらばらに　まいあがりました。きいろい　ふくの　こぶたは　あわてて　にげだしました。", "ティッシュ": "おおかみが　「ふーっ！」と　ふくと、【いっけんめ】の　おうちは　ふわふわーっと　そらへ　とんで　いきました。きいろい　ふくの　こぶたは　あわてて　にげだしました。", "ふうせん": "おおかみが　「ふーっ！」と　ふくと、【いっけんめ】の　おうちは　ぱーん！と　われて　しまいました。きいろい　ふくの　こぶたは　あわてて　にげだしました。"}}, "にげた　こぶたは　【にけんめ】の　おうちへ。でも　おおかみが　また　やって　きました。「ここも　ふきとばすぞ！」", {"by": "にけんめ", "alt": {"き": "「ふーっ、ふーっ！」　【にけんめ】の　おうちの　いたが　がらがらと　とんで　いきました。きいろと　あおの　こぶたは　あわてて　にげだしました。", "つみき": "「ふーっ、ふーっ！」　【にけんめ】の　おうちは　がらがらと　くずれて、つみきが　ころころ　ころがりました。きいろと　あおの　こぶたは　あわてて　にげだしました。", "えほん": "「ふーっ、ふーっ！」　【にけんめ】の　おうちは　ページが　ぱらぱら　めくれて、とんで　いきました。きいろと　あおの　こぶたは　あわてて　にげだしました。"}}, "にひきは　【さんけんめ】の　おうちに　にげこみました。おおかみが　やって　きて、「この　おうちも　ふきとばして　やる！」", {"by": "さんけんめ", "alt": {"レンガ": "「ふーっ、ふーっ、ふーっ！」　なんど　ふいても、【さんけんめ】の　おうちは　びくとも　しません。おおかみは　くたくたに　なって　しまいました。", "おかし": "「ふーっ」と　ふこうと　した　おおかみは、あまい　においに　くんくん。【さんけんめ】の　おうちを　ぱくぱく　たべはじめて、おなかが　いっぱいに　なりました。", "スーパーボール": "おおかみが　どーんと　たいあたり！　すると　【さんけんめ】の　おうちが　ぼいーんと　はねかえして、おおかみは　ころころ　ころがって、めが　まわって　しまいました。"}}, {"by": "さんけんめ", "alt": {"レンガ": "「もう　つかれた。かえろう」　おおかみは　とぼとぼ　かえって　いきました。", "おかし": "「もう　おなかいっぱい。かえろう」　おおかみは　とぼとぼ　かえって　いきました。", "スーパーボール": "「もう　めが　まわった。かえろう」　おおかみは　とぼとぼ　かえって　いきました。"}}, "さんびきの　こぶたは　ほっと　して、そろって　にっこり　わらいました。「もう　だいじょうぶ！」"], "art": {"cover": "C-kobuta", "pages": ["W01", "W02", "W03", ["W04-{いっけんめ}", "W04"], "W05-{いっけんめ}", ["W04-{にけんめ}", "W04"], "W06-{にけんめ}", "W07-uchi", "W07-{さんけんめ}", "W08", "W09-{さんけんめ}"], "ids": {"いっけんめ": {"わら": "wara", "ティッシュ": "tissue", "ふうせん": "fusen"}, "にけんめ": {"き": "ki", "つみき": "block", "えほん": "ehon"}, "さんけんめ": {"レンガ": "renga", "おかし": "okashi", "スーパーボール": "superball"}}}}];
+const SCENE = {"C-momotaro": "ももたろうの キャラクター", "M01-momo": "かわに ももが ながれてくる", "M01-onigiri": "かわに おにぎりが ながれてくる", "M01-takoyaki": "かわに たこやきが ながれてくる", "M01-banana": "かわに バナナが ながれてくる", "M02-momo": "ももから うまれる", "M02-onigiri": "おにぎりから うまれる", "M02-takoyaki": "たこやきから うまれる", "M02-banana": "バナナから うまれる", "M03": "たびだち", "M04": "いぬと であう", "M05": "さると であう", "M06": "きじと であう", "M07-mammoth": "マンモスと であう", "M07-triceratops": "トリケラトプスと であう", "M07-kirin": "キリンと であう", "M08": "おにがしまが みえる", "M08-mammoth": "マンモスと おにがしまが みえる", "M08-triceratops": "トリケラトプスと おにがしまが みえる", "M08-kirin": "キリンと おにがしまが みえる", "M09-mammoth": "マンモスの かつやく", "M09-triceratops": "トリケラトプスの かつやく", "M09-kirin": "キリンの かつやく", "M10": "おにが あやまる", "M11": "むらに かえる", "C-kobuta": "こぶたの キャラクター", "W01": "たびだち", "W02": "きいろと あおが あそぶ", "W03": "あかが こつこつ はたらく", "W04": "おおかみが やってくる", "W04-wara": "おおかみが わらの いえに やってくる", "W04-tissue": "おおかみが ティッシュの いえに やってくる", "W04-fusen": "おおかみが ふうせんの いえに やってくる", "W04-ki": "おおかみが きの いえに やってくる", "W04-block": "おおかみが つみきの いえに やってくる", "W04-ehon": "おおかみが えほんの いえに やってくる", "W05-wara": "わらの いえが とぶ", "W05-tissue": "ティッシュの いえが とぶ", "W05-fusen": "ふうせんの いえが われる", "W06-ki": "きの いえが とぶ", "W06-block": "つみきの いえが くずれる", "W06-ehon": "えほんの いえが とぶ", "W07-renga": "レンガの いえ", "W07-okashi": "おかしの いえ", "W07-superball": "スーパーボールの いえ", "W08": "おおかみが かえる", "W09-renga": "レンガの いえの まえで 3びきが わらう", "W09-okashi": "おかしの いえの まえで 3びきが わらう", "W09-superball": "スーパーボールの いえの まえで 3びきが わらう", "M09-tatakai": "いぬ・さる・きじが たたかう", "M09-tatakai-mammoth": "こおった おにに いぬ・さる・きじが かかる", "W07-uchi": "3びきが いえの なかに そろう"};
+const LOAN = ["ぱん","ばす","ぴあの","めろん","ばなな","とまと","ぷりん","あいす","ぐみ","ぴざ","ぺんぎん","ごりら","こあら","ぱんだ","ごんどら","たおる","はんかち","りぼん","くれよん","ぽてと","ここあ","みるく","べらんだ","てんと","ばけつ"];
+const SMALL = "ぁぃぅぇぉゃゅょゎァィゥェォャュョヮ";
+const PUNCT = "、。，．！？!?「」『』…ー〜 　";
+const $ = s => document.querySelector(s);
+const kata = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {get(k,d){try{const v=localStorage.getItem("ehon."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("ehon."+k,JSON.stringify(v))}catch(e){}}};
+const toast = t => {const el=$("#toast");el.textContent=t;el.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display="none",3200)};
+
+const S = Object.assign({write:"1",model:"0",pmodel:"1",input:"finger"}, store.get("settings",{}));
+S.dir = "tate"; S.mode = "all"; S.count = "0"; // 正式版：たてがき だけ・おとを かぞえない（2026-12-15 先生）
+const saveS = () => store.set("settings", S);
+// 印刷の前に、ひらがな・カタカナ・数字の字形をぜんぶ読みこむ（読みこめていない字はほかの書体になってしまう）
+const KANA = (() => { let t = "、。！？「」ー〜…0123456789年月日"; for (let c = 0x3041; c <= 0x3096; c++) t += String.fromCharCode(c); for (let c = 0x30A1; c <= 0x30FA; c++) t += String.fromCharCode(c); return t; })();
+async function loadKana(){ try { await Promise.all([document.fonts.load('600 40px "Klee One"', KANA), document.fonts.load('400 40px "Klee One"', KANA), document.fonts.load('500 40px "Zen Maru Gothic"', KANA)]); } catch(e){} }
+const isNight = () => false;
+let fadedPage = -1, story = null, pages = [], pick = {}, hw = {}, page = 0, name = [], lastOrder = {}, preset = {};
+/* おうちの ひとの じ（1字ずつ。この iPad の localStorage に ほぞん） */
+let PG = store.get("pglyph", {});
+const savePG = () => store.set("pglyph", PG);
+const isWS = c => /^[\s　]$/.test(c);
+const writable = c => !isWS(c) && !PUNCT.includes(c);
+// 書く字のうち、まだ おうちの ひとが かいていない字
+const missingChars = strs => [...new Set(strs.flatMap(w => [...String(w)]))].filter(c => writable(c) && !PG[c]);
+// 点を まびいて 小さく ほぞんする
+const compact = strokes => strokes.filter(st => st && st.length).map(st => { const o = []; let l = null; for (const p of st) { if (!l || Math.hypot(p[0]-l[0], p[1]-l[1]) > 0.006) { o.push([+p[0].toFixed(3), +p[1].toFixed(3)]); l = p; } } return o; });
+// えらぶ ことば：おうちの ひとの じが あれば その じで
+const wordHtml = w => S.pmodel === "1" ? [...w].map(c => PG[c] ? hwSvg(PG[c]) : esc(c)).join("") : esc(w);
+
+/* ---------- おうちの ひとの パネル ---------- */
+function openSheet(id){ $(id).hidden = false; if (id === "#settings") $("#shLetter").hidden = !$("#lsetup").classList.contains("on"); }
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.open)));
+document.querySelectorAll(".ov").forEach(o => o.addEventListener("click", e => { if (e.target === o || e.target.closest("[data-close]")) { o.hidden = true; if (o.id === "lsMakeOv") renderLsetup(); } }));
+
+/* ---------- はじめの画面 ---------- */
+function pool(){ return STORIES; }
+function renderSetup(){
+  document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", S[g.dataset.k] === b.dataset.v)));
+  $("#list").innerHTML = STORIES.map(s => `<button class="card" data-id="${esc(s.id)}" aria-pressed="${story&&story.id===s.id}"><span>${esc(s.title)}</span><small>${esc(s.sub)}</small></button>`).join("");
+  $("#start").disabled = !story;
+  renderLsetup();
+}
+document.querySelectorAll(".seg[data-k]").forEach(g => g.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  S[g.dataset.k] = b.dataset.v; saveS(); renderSetup();
+}));
+$("#list").addEventListener("click", e => { const b = e.target.closest(".card"); if (!b) return; story = STORIES.find(s => s.id === b.dataset.id); preloadStory(story); renderSetup(); });
+$("#omakase").addEventListener("click", () => { const p = pool(); if (!p.length) return; story = p[Math.floor(Math.random()*p.length)]; preloadStory(story); renderSetup(); $("#start").focus(); });
+$("#start").addEventListener("click", () => { if (story) begin(); });
+$("#home").addEventListener("click", () => askHome("setup"));
+
+/* 文字のモードに合わせた表記 */
+function show(text, s){
+  if (S.mode === "mix" || (s && s.mode === "kata")) {
+    let t = text;
+    for (const w of LOAN) t = t.replace(new RegExp(`(^|[\\s　、。「」]|[^\\u3041-\\u3096])${w}(?=$|[\\s　、。「」をがにのでとはへもや]|[^\\u3041-\\u3096])`, "g"), (m, a) => a + kata(w));
+    return t;
+  }
+  return text;
+}
+function wordsFor(kind){
+  if (story.mode === "kata") return story.choices[kind] || [];
+  const base = story.choices[kind] || [];
+  if (S.mode === "mix") return base.map(w => LOAN.includes(w) ? kata(w) : w);
+  return base;
+}
+
+/* ---------- おはなし ---------- */
+const NB_L = ["#fffdf8","#fbf3e2","#f6e8cc","#f0dcb4","#e9cf9d","#e2c288"], NB_D = ["#2a323e","#2e3039","#322f33","#36302e","#3a3029","#3d3025"];
+// 左上の「はじめ」：つくっている とちゅうなら いちど きく（2026-12-15 先生「戻ったり色んな場所にいろんなボタンがあるから分かりづらい」）
+// えほんの なかでは「えほんの はじめ」（おはなしを えらぶ がめん）、おてがみの なかでは「おてがみの はじめ」へ（2026-12-15 先生）
+let homeTo = "setup";
+function askHome(to){ homeTo = to; $("#homeAskQ").innerHTML = to === "lsetup" ? "とちゅうで やめて、<br>おてがみの はじめに もどる？" : "とちゅうで やめて、<br>えほんの はじめに もどる？"; openSheet("#homeAsk"); }
+function goHome(to){ if (to === "lsetup") openLsetup(); else { go("setup"); renderSetup(); } }
+function go(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); document.body.classList.toggle("tate", S.dir === "tate"); window.scrollTo(0,0); }
+function begin(){
+  fadedPage = -1; pick = {}; hw = {}; page = 0; name.length = 0; lastOrder = {}; preset = {}; resolvePages(); preloadStory(story);
+  $("#stTitle").textContent = titleText();
+  const start = () => { go("story"); renderPage(); };
+  if (S.pmodel !== "1") return start();
+  // えらぶ 3つを さきに きめて、その字のうち まだ ない字を おうちの ひとに かいてもらう
+  for (const k of new Set(story.lines.flatMap(allTexts).flatMap(slotsIn))) preset[k] = shuffle3(k);
+  const need = missingChars(Object.values(preset).flat());
+  if (need.length) openPwrite(need, start, "この おはなしで こどもが えらぶ ことばの じです。");
+  else start();
+}
+// 文が 枠に 入りきらない ときは、字を すこしずつ 小さく する
+function fitText(el){
+  el.style.fontSize = "";
+  let f = parseFloat(getComputedStyle(el).fontSize), n = 0;
+  while ((el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2) && f > 15 && n++ < 30) { f *= 0.94; el.style.fontSize = f + "px"; }
+}
+const refit = () => document.querySelectorAll(".screen.on .page .text").forEach(fitText);
+addEventListener("resize", refit);
+// じたい（Klee One）は つかう じの ぶんだけ あとから とどく。とどいたら おおきさを あわせなおす（iPad で はしの ぎょうが きれていた）
+if (document.fonts) { document.fonts.addEventListener("loadingdone", refit); document.fonts.ready.then(refit); }
+// バックアップ：この アプリの データ（ehon. で はじまる もの）を ぜんぶ 1つの ファイルに
+$("#bkSave").addEventListener("click", async () => {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("ehon.")) data[k] = localStorage.getItem(k); }
+  const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`;
+  try { await saveFile(`もじでつくろう_バックアップ_${ymd}.json`, new Blob([JSON.stringify({app: "moji", v: 1, data})], {type: "application/json"})); toast("ほぞん しました"); }
+  catch (e) { toast("ほぞん できませんでした"); }
+});
+$("#bkLoad").addEventListener("click", () => $("#bkFile").click());
+$("#bkFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!j || j.app !== "moji" || typeof j.data !== "object") throw 0;
+    if (!confirm("いまの データを、この ファイルの ないようで おきかえます。よいですか？")) return;
+    Object.entries(j.data).forEach(([k, v]) => { if (k.startsWith("ehon.")) localStorage.setItem(k, v); });
+    toast("もどしました"); setTimeout(() => location.reload(), 600);
+  } catch (err) { toast("この ファイルは よめませんでした"); }
+});
+// 行は 文字列か {by: えらぶ しゅるい, alt: {ことば: 文}}。えらんだ ことばで 文が かわる
+const allTexts = l => typeof l === "string" ? [l] : Object.values(l.alt);
+function resolvePages(){ pages = story.lines.map(l => typeof l === "string" ? l : (l.alt[pick[l.by]] || Object.values(l.alt)[0])); }
+// だいめい：「【もの】たろう」→「たこやきたろう」（まだ えらんで いなければ 〇〇）
+const titleText = () => (story.bookTitle || story.title).replace(/【(.+?)】/g, (m, k) => pick[k] || "〇〇").replace(/　/g, " ");
+function slotsIn(line){ return [...line.matchAll(/【(.+?)】/g)].map(m => m[1]); }
+function unitsOf(str){ // 1文字ずつ。小さい「ゃ」などは前の字とひとまとまり
+  const out = [];
+  for (const ch of str) {
+    if (SMALL.includes(ch) && out.length && out[out.length-1].r) out[out.length-1].t += ch;
+    else out.push({t: ch, r: !PUNCT.includes(ch)});
+  }
+  return out;
+}
+function hwSvg(strokes){
+  const d = strokes.map(st => st.map((p,i) => (i?"L":"M") + (p[0]*100).toFixed(1) + " " + (p[1]*100).toFixed(1)).join("")).join("");
+  return `<span class="hw"><svg viewBox="0 0 100 100"><path d="${d}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+}
+// 1行を HTML にする。mode: "pick"（えらぶ）/ "read"（なぞる）/ "fade"（おやすみ：文節ごとに にじんで出る）
+// 読み返し：おうちの人が読むところは文節（空白で区切ったまとまり）ごと、子どもが選んだ言葉は1文字ずつ光る
+// なぞる まとまり：2字ずつ（小さい字・句読点は まえの字と いっしょ、「 は うしろの字と いっしょ）
+function chunks(tok){
+  const out = []; let cur = "", n = 0, pre = "";
+  for (const u of unitsOf(tok)) {
+    if (!u.r) { if ("「『（".includes(u.t)) pre += u.t; else if (cur) cur += u.t; else if (out.length) out[out.length-1] += u.t; else pre += u.t; continue; }
+    if (n === 2) { out.push(cur); cur = ""; n = 0; }
+    cur += pre + u.t; pre = ""; n++;
+  }
+  if (cur || pre) out.push(cur + pre);
+  return out;
+}
+// 「 が 行の おわりに のこらないよう、うしろの 1字と くっつける（iPad の Safari は 「 の あとで 改行する ことが ある）
+const openGlue = tok => esc(tok).replace(/([「『（]+)([^「『（」』）]?)/g, (m, o, c) => `<wbr><span class="nw">${o}${c}</span>`);
+function lineHtml(line, mode){
+  let html = "", idx = 0, f = 0, glue = -1;
+  const fd = () => mode === "fade" ? ` class="fade" style="animation-delay:${(f++)*0.9}s"` : "";
+  const parts = line.split(/(【.+?】)/);
+  for (const part of parts) {
+    const m = part.match(/^【(.+?)】$/);
+    if (m) {
+      const k = m[1], w = pick[k];
+      glue = html.length;
+      if (!w) { html += `<span${fd()}><span class="slot">？</span></span>`; continue; }
+      const chars = [...w];
+      const strokes = hw[k];
+      let inner = "";
+      chars.forEach((c, i) => {
+        const body = strokes && strokes[i] && strokes[i].length ? hwSvg(strokes[i]) : esc(c);
+        inner += mode === "read" ? `<span class="u" data-u="${idx++}">${body}</span>` : body;
+      });
+      html += `<span${fd()}><span class="slot filled">${inner}</span></span>`;
+    } else {
+      for (const tok of show(part, story).split(/([ 　]+)/)) {
+        if (!tok) continue;
+        if (/^[ 　]+$/.test(tok)) { html += esc(tok); glue = -1; continue; }
+        const readable = [...tok].some(c => !PUNCT.includes(c));
+        let t;
+        if (mode === "read" && readable) t = chunks(tok).map(c => `<span class="u" data-u="${idx++}">${esc(c)}</span>`).join("");
+        else if (mode === "fade") t = `<span${fd()}>${openGlue(tok)}</span>`;
+        else t = openGlue(tok);
+        if (glue >= 0) { html = html.slice(0, glue) + `<span class="nw">` + html.slice(glue) + t + `</span>`; glue = -1; }
+        else html += t;
+      }
+    }
+  }
+  return html;
+}
+function shuffle3(kind){
+  const ws = wordsFor(kind).slice();
+  for (let i = ws.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [ws[i],ws[j]] = [ws[j],ws[i]]; }
+  return ws.slice(0, 4);
+}
+/* ---------- 挿絵（正式版：1ページ 1まい・背景こみ。ID で よぶ） ---------- */
+// アーティファクトは ファイルの かずに 上限が あるので、はじめの がめん・びんせんの 絵は パック（img/pk-*.json）から 読む
+// サイト版（github.io）は img/ に 1まいずつ ある。アーティファクト版は ファイル数の 上限が あるので パックから 読む
+const SITE = /github\.io$/.test(location.hostname);
+const PACK = SITE ? {} : {"letter-01": "pk-letter-0", "letter-02": "pk-letter-0", "letter-03": "pk-letter-0", "letter-04": "pk-letter-0", "letter-05": "pk-letter-0", "letter-06": "pk-letter-0", "letter-07": "pk-letter-0", "letter-08": "pk-letter-0", "letter-09": "pk-letter-0", "letter-10": "pk-letter-0", "letter-11": "pk-letter-0", "letter-12": "pk-letter-0", "ui-ehon": "pk-ui-0", "ui-kids": "pk-ui-0", "ui-shelf-itsumo": "pk-ui-0", "ui-shelf-mukashi": "pk-ui-0", "ui-shelf-oyasumi": "pk-ui-0", "ui-tegami": "pk-ui-0"};
+const PURL = {}, PLOAD = {};
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+function ensurePack(k){
+  return PLOAD[k] || (PLOAD[k] = fetch(`img/${k}.json`).then(r => r.json()).then(d => {
+    for (const [n, b64] of Object.entries(d)) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); PURL[n] = URL.createObjectURL(new Blob([u], {type: "image/webp"})); }
+    document.querySelectorAll("img[data-pk]").forEach(im => { const n = im.dataset.pk; if (PURL[n]) { im.src = PURL[n]; im.removeAttribute("data-pk"); } });
+    document.querySelectorAll("[data-pkbg]").forEach(el => { const n = el.dataset.pkbg; if (PURL[n]) { el.style.backgroundImage = `url(${PURL[n]})`; el.removeAttribute("data-pkbg"); } });
+  }).catch(() => {}));
+}
+const imgSrc = n => !PACK[n] ? `img/${n}.webp` : PURL[n] || (ensurePack(PACK[n]), BLANK + "#" + n);
+new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) if (nd.querySelectorAll) [nd, ...nd.querySelectorAll("img")].forEach(im => { if (im.tagName === "IMG" && im.getAttribute("src") && im.getAttribute("src").startsWith(BLANK + "#")) im.dataset.pk = im.getAttribute("src").split("#")[1]; }); }).observe(document.documentElement, {childList: true, subtree: true});
+// IMG_IDS：絵が ある ID（img/ID.webp）。ドライブの「正式版 画像」から 入れたら ここに ID を たす。ない 絵は 仮の わくを 出す
+const IMG_IDS = ["C-kobuta", "C-momotaro", "M01-banana", "M01-momo", "M01-onigiri", "M01-takoyaki", "M02-banana", "M02-momo", "M02-onigiri", "M02-takoyaki", "M03", "M04", "M05", "M06", "M07-kirin", "M07-mammoth", "M07-triceratops", "M08", "M08-kirin", "M08-mammoth", "M08-triceratops", "M09-kirin", "M09-mammoth", "M09-tatakai", "M09-tatakai-mammoth", "M09-triceratops", "M10", "M11", "W01", "W02", "W03", "W04", "W04-block", "W04-ehon", "W04-fusen", "W04-ki", "W04-tissue", "W04-wara", "W05-fusen", "W05-tissue", "W05-wara", "W06-block", "W06-ehon", "W06-ki", "W07-okashi", "W07-renga", "W07-superball", "W07-uchi", "W08", "W09-okashi", "W09-renga", "W09-superball"];
+const IMG = Object.fromEntries(IMG_IDS.map(id => [id, `img/${id}.webp`]));
+const PRELOAD = {};
+function storyImgIds(st){
+  if (!st || !st.art) return [];
+  const out = new Set();
+  const add = t => {
+    if (!t) return;
+    if (Array.isArray(t)) { t.forEach(add); return; }
+    if (typeof t === "object") { Object.values(t.map || {}).forEach(add); add(t.def); return; }
+    const m = t.match(/\{(.+?)\}/);
+    if (m) {
+      const k = m[1], vals = Object.values((st.art.ids && st.art.ids[k]) || {});
+      vals.forEach(v => add(t.replace(`{${k}}`, v)));
+    } else if (IMG[t]) out.add(t);
+  };
+  st.art.pages.forEach(add);
+  add(st.art.cover);
+  return [...out];
+}
+function preloadStory(st){
+  for (const id of storyImgIds(st)) {
+    if (PRELOAD[id]) continue;
+    const im = new Image(); im.decoding = "async"; im.src = IMG[id];
+    PRELOAD[id] = im;
+  }
+}
+function fillId(t){ if (!t) return null; if (typeof t === "object") return pick[t.by] ? (t.map[pick[t.by]] || t.def) : null; // 選んだ ものに よって ちがう 絵、それ いがいは 共通の 絵
+  let ok = true; const id = t.replace(/\{(.+?)\}/g, (m, k) => { const w = pick[k]; if (!w) { ok = false; return ""; } return story.art.ids[k][w]; }); return ok ? id : null; }
+const pageImgId = pg => { const t = story.art.pages[pg]; if (!Array.isArray(t)) return fillId(t); // [選んだ家の 絵, まだ ないときの 共通の 絵]
+  const ids = t.map(fillId).filter(Boolean); return ids.find(id => IMG[id]) || ids[ids.length - 1] || null; };
+function picHtml(id){
+  if (id && IMG[id]) return `<img src="${IMG[id]}" alt="">`;
+  return `<div class="ph">${id ? `<b>え：${esc(SCENE[id] || "")}</b><small>${esc(id)}</small>` : "<b>えらぶと えが きまるよ</b>"}</div>`;
+}
+function renderPics(el, pageEl, line, pg){
+  pageEl.classList.add("art"); el.hidden = false; el.className = "pics full";
+  el.innerHTML = picHtml(pageImgId(pg));
+}
+function dots(el, n, cur){ el.innerHTML = Array.from({length:n}, (_,i) => `<i class="${i<=cur?"on":""}"></i>`).join(""); }
+function renderPage(){
+  const line = pages[page], night = isNight(story);
+  $("#stTitle").textContent = titleText();
+  $("#story").classList.toggle("night", night);
+  if (night) { const i = Math.min(page, NB_L.length-1); $("#story").style.setProperty("--nb", `light-dark(${NB_L[i]},${NB_D[i]})`); }
+  const fading = night && fadedPage !== page; fadedPage = page; // 言葉を選んだあとは にじみ直さない
+  $("#text").innerHTML = lineHtml(line, fading ? "fade" : "pick"); fitText($("#text")); setTimeout(refit, 400);
+  renderPics($("#pics"), $("#stPage"), line, page);
+  dots($("#dots"), pages.length, page);
+  const open = slotsIn(line).find(k => !pick[k]);
+  const wait = fading ? ($("#text").querySelectorAll(".fade").length * 0.9 + 0.6) : 0;
+  $("#choices").style.animation = wait ? `nfade 1.2s ease ${wait}s both` : "";
+  if (open) {
+    $("#ask").textContent = "どれに する？";
+    if (!preset[open]) preset[open] = shuffle3(open);
+    $("#choices").innerHTML = preset[open].map(w => `<button class="choice" data-w="${esc(w)}" aria-label="${esc(w)}">${wordHtml(w)}</button>`).join("");
+    $("#choices").dataset.k = open;
+  } else { $("#ask").textContent = ""; $("#choices").innerHTML = ""; }
+  $("#next").disabled = !!open;
+  $("#next").classList.toggle("go", !open);
+  $("#next").textContent = page === pages.length-1 ? (night ? "よるに よむ ほんを つくる" : "ひょうしを つくる") : "つぎへ";
+}
+$("#choices").addEventListener("click", e => {
+  const b = e.target.closest(".choice"); if (!b) return;
+  const k = $("#choices").dataset.k, w = b.dataset.w;
+  if (S.write === "1") openWrite(k, w); else { pick[k] = w; resolvePages(); renderPage(); }
+});
+$("#next").addEventListener("click", () => { if (page < pages.length-1) { page++; renderPage(); } else openCover(); });
+$("#prev").addEventListener("click", () => { if (page) { page--; renderPage(); } else go("setup"); });
+
+/* ---------- 書く ---------- */
+let penSeen = false;
+function attachPad(canvas, strokes, onChange){
+  const ctx = canvas.getContext("2d");
+  const fit = () => { const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1; canvas.width = r.width*d; canvas.height = r.height*d; draw(); };
+  const draw = () => {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h); ctx.lineCap = ctx.lineJoin = "round";
+    ctx.strokeStyle = getComputedStyle(document.body).color; ctx.lineWidth = Math.min(w,h)*0.07;
+    for (const st of strokes) { ctx.beginPath(); st.forEach((p,i) => i ? ctx.lineTo(p[0]*w,p[1]*h) : ctx.moveTo(p[0]*w,p[1]*h)); if (st.length===1) ctx.lineTo(st[0][0]*w+0.5, st[0][1]*h); ctx.stroke(); }
+  };
+  let cur = null, pid = null, pType = "";
+  const pt = e => { const r = canvas.getBoundingClientRect(); return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]; };
+  canvas.addEventListener("pointerdown", e => {
+    // ペンモード：Apple Pencil だけで かく（手のひらや ゆびは ぜんぶ むし）。ゆびモード：ゆびでも かける。ペンが きたら ペンを ゆうせん
+    if (S.input === "pen" && e.pointerType !== "pen") return;
+    if (e.pointerType === "pen") penSeen = true;
+    if (penSeen && e.pointerType === "touch") return; // ペンを使っている間は手のひらを無視
+    if (pid !== null && e.pointerType === "pen" && cur && pType !== "pen") { // 手のひらが さきに ふれていたら、その せんを けして ペンに かえる
+      strokes.splice(strokes.indexOf(cur), 1); try { canvas.releasePointerCapture(pid); } catch(err) {} pid = null;
+    }
+    if (pid !== null) return;
+    pType = e.pointerType;
+    pid = e.pointerId; try { canvas.setPointerCapture(pid); } catch(err) {} cur = [pt(e)]; strokes.push(cur); draw(); onChange && onChange(true);
+  });
+  canvas.addEventListener("pointermove", e => { if (e.pointerId !== pid) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of evs) cur.push(pt(ev)); draw(); });
+  const end = e => { if (e.pointerId !== pid) return; pid = null; cur = null; onChange && onChange(); };
+  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+  new ResizeObserver(fit).observe(canvas);
+  return {draw, fit};
+}
+let wk = null, ww = null, wStrokes = [], wChars = [], wI = 0, wOrder = [], wAfter = null, wPad = null;
+// おうちの人の見本の字（ないときは教科書体の字を出す）
+function parentGlyph(c){ return S.pmodel === "1" ? PG[c] || null : null; }
+function drawStrokesOn(canvas, strokes){
+  const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1; canvas.width = r.width*d; canvas.height = r.height*d;
+  const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+  ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = getComputedStyle(document.body).color; ctx.lineWidth = Math.min(w,h)*0.07;
+  for (const st of strokes) { ctx.beginPath(); st.forEach((p,i) => i ? ctx.lineTo(p[0]*w,p[1]*h) : ctx.moveTo(p[0]*w,p[1]*h)); ctx.stroke(); }
+}
+const wNext = (i, d) => { for (let j = i + d; j >= 0 && j < wChars.length; j += d) if (!isWS(wChars[j])) return j; return -1; };
+function openWrite(k, w, after){ startWrite(k, w, after); }
+function startWrite(k, w, after){
+  wk = k; ww = w; wAfter = after || null; wChars = [...w];
+  wStrokes = wChars.map(() => []); wI = wNext(-1, 1); if (wI < 0) wI = 0;
+  $("#wWord").textContent = w;
+  $("#write").classList.add("on");
+  showChar();
+}
+// ますの おおきさは、のこりの たかさ・はばを はかって きめる（1画面に おさまるように）
+function fitBoxes(el, col){
+  el.classList.toggle("col", col);
+  el.style.setProperty("--bx", "60px");
+  const r = el.getBoundingClientRect(), lab = 34, gap = Math.min(40, Math.max(14, innerWidth * .03));
+  const bx = col ? Math.min(r.width - 8, (r.height - 2 * lab - gap) / 2) : Math.min((r.width - gap) / 2 - 8, r.height - lab - 8);
+  el.style.setProperty("--bx", Math.max(90, Math.min(440, Math.floor(bx))) + "px");
+}
+const nowIntoView = el => { const n = el.querySelector(".now"); if (n) n.scrollIntoView({block: "nearest", inline: "center"}); };
+function layoutWrite(){
+  const col = innerHeight > innerWidth;   // たて向きの iPad は上が見本・下が子ども
+  const el = $("#boxes"); el.classList.toggle("swap", !col && store.get("wswap", false)); $("#wSwap").hidden = col;  // 入れかえは横向きのときだけ（左ききの子用）
+  fitBoxes(el, col);
+}
+function showChar(){
+  const c = wChars[wI], pg = parentGlyph(c), col = innerHeight > innerWidth;
+  $("#wProg").innerHTML = wChars.map((ch,i) => isWS(ch) ? "" : `<span class="${i===wI?"now":wStrokes[i].length?"done":""}">${esc(ch)}</span>`).join("");
+  const faint = S.model !== "1" ? "" : pg ? `<canvas class="mcv"></canvas>` : `<div class="model">${esc(c)}</div>`;
+  $("#boxes").innerHTML =
+    `<div class="wcell"><div class="mbox">${pg ? "<canvas></canvas>" : esc(c)}</div><div class="lab">${pg ? "おうちの ひとの じ" : "みほん"}</div></div>` +
+    `<div class="wcell"><div class="box cur"><div class="cross"></div>${faint}<canvas class="pad"></canvas></div><div class="lab">ここに かこう</div></div>`;
+  layoutWrite(); nowIntoView($("#wProg"));
+  if (pg) requestAnimationFrame(() => { drawStrokesOn($("#boxes .mbox canvas"), pg); const f = $("#boxes .mcv"); if (f) drawStrokesOn(f, pg); });
+  wOrder = [];
+  wPad = attachPad($("#boxes .box canvas.pad"), wStrokes[wI], start => { if (start) wOrder.push(1); });
+  $("#wPrev").hidden = wNext(wI, -1) < 0;
+  $("#wDone").textContent = wNext(wI, 1) < 0 ? "できた" : "つぎの じ";
+}
+addEventListener("resize", () => { if ($("#write").classList.contains("on")) layoutWrite(); });
+$("#wSwap").addEventListener("click", () => { store.set("wswap", !store.get("wswap", false)); layoutWrite(); });
+$("#wPrev").addEventListener("click", () => { const j = wNext(wI, -1); if (j >= 0) { wI = j; showChar(); } });
+$("#wUndo").addEventListener("click", () => { wStrokes[wI].pop(); wPad.draw(); });
+$("#wClear").addEventListener("click", () => { wStrokes[wI].length = 0; wPad.draw(); });
+$("#wCancel").addEventListener("click", () => { $("#write").classList.remove("on"); });
+$("#wDone").addEventListener("click", () => {
+  const j = wNext(wI, 1); if (j >= 0) { wI = j; showChar(); return; }
+  pick[wk] = ww; hw[wk] = wStrokes.map(s => s.length ? s : null); if (story) resolvePages(); // おてがみ だけの ときは story が ない
+  $("#write").classList.remove("on"); (wAfter || renderPage)();
+});
+
+/* ---------- おうちの ひとが みほんを かく ---------- */
+let pwChars = [], pwI = 0, pwStrokes = [], pwAfter = null, pwPad = null;
+function openPwrite(chars, after, why){
+  pwChars = chars; pwI = 0; pwStrokes = chars.map(() => []); pwAfter = after || null;
+  $("#pwNote").textContent = `おうちの ひとへ：${why || ""}こどもの みほんに なるように、ていねいに かいてください。いちど かいた じは つぎから でてきません。`;
+  $("#pwrite").classList.add("on"); showPchar();
+}
+function showPchar(){
+  const c = pwChars[pwI], col = innerHeight > innerWidth;
+  $("#pwProg").innerHTML = pwChars.map((ch,i) => `<span class="${i===pwI?"now":pwStrokes[i].length?"done":""}">${esc(ch)}</span>`).join("");
+  $("#pwBoxes").innerHTML =
+    `<div class="wcell"><div class="mbox">${esc(c)}</div><div class="lab">この じ（${pwI+1}／${pwChars.length}）</div></div>` +
+    `<div class="wcell"><div class="box cur"><div class="cross"></div><canvas class="pad"></canvas></div><div class="lab">おうちの ひとが かく</div></div>`;
+  fitBoxes($("#pwBoxes"), col); nowIntoView($("#pwProg"));
+  pwPad = attachPad($("#pwBoxes canvas.pad"), pwStrokes[pwI]);
+  $("#pwDone").textContent = pwI === pwChars.length - 1 ? "できた" : "つぎの じ";
+}
+function pwFinish(){ $("#pwrite").classList.remove("on"); savePG(); const a = pwAfter; pwAfter = null; a && a(); }
+function pwAdvance(){ if (pwI < pwChars.length - 1) { pwI++; showPchar(); } else pwFinish(); }
+$("#pwUndo").addEventListener("click", () => { pwStrokes[pwI].pop(); pwPad.draw(); });
+$("#pwClear").addEventListener("click", () => { pwStrokes[pwI].length = 0; pwPad.draw(); });
+$("#pwSkip").addEventListener("click", pwAdvance);
+$("#pwClose").addEventListener("click", pwFinish);
+$("#pwDone").addEventListener("click", () => {
+  const st = compact(pwStrokes[pwI]);
+  if (!st.length) { toast("かいてから おしてね（かかない ときは「この じは あとで」）"); return; }
+  PG[pwChars[pwI]] = st; savePG(); pwAdvance();
+});
+addEventListener("resize", () => { if ($("#pwrite").classList.contains("on")) showPchar(); });
+
+// おうちの ひとの じの いちらん
+// 五十音表：みぎの れつから あ・か・さ…（たてに あいうえお）。や行・わ行の あきは つめない（2026-12-15 先生）
+const GOJU_BLOCKS = [
+  ["せいおん", ["あいうえお","かきくけこ","さしすせそ","たちつてと","なにぬねの","はひふへほ","まみむめも","や　ゆ　よ","らりるれろ","わ　　　を","ん　　　　"]],
+  ["だくおん・はんだくおん", ["がぎぐげご","ざじずぜぞ","だぢづでど","ばびぶべぼ","ぱぴぷぺぽ"]],
+  ["ちいさい じ", ["ぁぃぅぇぉ","ゃ　ゅ　ょ","っ　　　　"]]
+];
+let pdTab = "hira";
+function renderPdict(){
+  const conv = s => pdTab === "kata" ? kata(s) : s;
+  const blocks = GOJU_BLOCKS.map(([lab, cols]) => [lab, cols.map(conv)]);
+  if (pdTab === "kata") blocks[2][1].push("ー　　　　");
+  const all = blocks.flatMap(b => b[1].join("")).join("").replace(/　/g, "");
+  $("#pdTab").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === pdTab));
+  $("#pdGrid").innerHTML = blocks.map(([lab, cols]) => `<div class="gblock"><b>${esc(lab)}</b><div class="gtab">${cols.map(col => [...col].map(c => c === "　" ? "<span></span>" : `<button class="${PG[c]?"has":""}" data-c="${esc(c)}" aria-label="${esc(c)}">${PG[c] ? hwSvg(PG[c]) : esc(c)}</button>`).join("")).join("")}</div></div>`).join("");
+  $("#pdCount").textContent = `かいた じ：${[...all].filter(c => PG[c]).length}／${[...all].length}`;
+}
+let pdFrom = "title", pdSheet = false;
+function openPdict(){ const cur = document.querySelector(".screen.on"); pdFrom = cur ? cur.id : "title"; go("pdict"); renderPdict(); }
+$("#shPdict").addEventListener("click", () => { $("#settings").hidden = true; openPdict(); pdSheet = true; });
+$("#pdBack").addEventListener("click", () => { go(pdFrom); if (pdSheet) { pdSheet = false; openSheet("#settings"); } }); // せっていから きたら せっていに もどる（2026-12-15 先生）
+$("#pdTab").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pdTab = b.dataset.v; renderPdict(); });
+$("#pdGrid").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; openPwrite([b.dataset.c], renderPdict, "えらんだ じを かきます。"); });
+$("#pdExport").addEventListener("click", async () => {
+  try { await saveFile("おうちのひとのじ.json", new Blob([JSON.stringify({app:"moji", v:1, glyphs:PG})], {type:"application/json"})); toast("ほぞん しました"); }
+  catch (e) { toast("ほぞん できませんでした"); }
+});
+$("#pdImport").addEventListener("click", () => $("#pdFile").click());
+$("#pdFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()), g = d && d.glyphs;
+    if (!g || typeof g !== "object") throw 0;
+    let n = 0; for (const [c, st] of Object.entries(g)) if ([...c].length === 1 && Array.isArray(st)) { PG[c] = st; n++; }
+    savePG(); renderPdict(); toast(`${n}この じを よみこみました`);
+  } catch (err) { toast("この ファイルは よみこめません"); }
+});
+$("#pdReset").addEventListener("click", () => { if (!confirm("おうちの ひとが かいた じを ぜんぶ けしますか？")) return; PG = {}; savePG(); renderPdict(); });
+
+/* ---------- 表紙 ---------- */
+let namePad = null;
+function openCover(){
+  $("#cvTitle").textContent = titleText();
+  const cid = story.art.cover;
+  $("#cvPics").innerHTML = IMG[cid] ? `<img src="${IMG[cid]}" alt="">` : "";
+  go("cover");
+  if (!namePad) namePad = attachPad($("#namebox canvas"), name);
+  else { name.length = 0; namePad.fit(); }
+}
+$("#nmUndo").addEventListener("click", () => { name.pop(); namePad.draw(); });
+$("#nmClear").addEventListener("click", () => { name.length = 0; namePad.draw(); });
+$("#cvBack").addEventListener("click", () => askHome("setup"));
+$("#cvPrev").addEventListener("click", () => { go("story"); renderPage(); });
+$("#toEnd").addEventListener("click", () => makeBook()); // よまずに できあがりへ（2026-12-15 先生）
+$("#toRead").addEventListener("click", () => { page = 0; go("reread"); $("#rrTitle").textContent = titleText(); renderRead(); });
+
+/* ---------- 読み返し（なぞると光る） ---------- */
+let nextU = 0;
+function renderRead(){
+  $("#rrText").innerHTML = lineHtml(pages[page], "read"); fitText($("#rrText")); setTimeout(refit, 400); nextU = 0;
+  dots($("#rrDots"), pages.length, page);
+  $("#rrNext").textContent = page === pages.length-1 ? "えほんに する" : "つぎへ";
+  $("#rrNext").classList.remove("go");
+}
+function traceAt(x, y){
+  const el = document.elementFromPoint(x, y); const u = el && el.closest(".u"); if (!u) return;
+  const i = +u.dataset.u;
+  if (i >= nextU && i <= nextU + 2) { // ふたつ飛ばしまでは許す（読む順でないと光らない）
+    for (let j = nextU; j <= i; j++) {
+      const el = $(`#rrText [data-u="${j}"]`); el.classList.add("lit");
+      const sl = el.closest(".slot"); // 選んだ言葉の さいごの字まで なぞったら、言葉ぜんたいが ふわっと光る
+      if (sl && [...sl.querySelectorAll(".u")].every(x => x.classList.contains("lit"))) sl.classList.add("wlit");
+    }
+    nextU = i + 1;
+    if (!$(`#rrText [data-u="${nextU}"]`)) $("#rrNext").classList.add("go");
+  }
+}
+let tracing = null;
+$("#rrPage").addEventListener("pointerdown", e => { tracing = e.pointerId; $("#rrPage").setPointerCapture(e.pointerId); traceAt(e.clientX, e.clientY); });
+$("#rrPage").addEventListener("pointermove", e => { if (e.pointerId === tracing) traceAt(e.clientX, e.clientY); });
+$("#rrPage").addEventListener("pointerup", () => tracing = null);
+$("#rrPage").addEventListener("pointercancel", () => tracing = null);
+$("#rrNext").addEventListener("click", () => { if (page < pages.length-1) { page++; renderRead(); } else makeBook(); });
+$("#rrPrev").addEventListener("click", () => { if (page) { page--; renderRead(); } else go("cover"); });
+$("#rrBack").addEventListener("click", () => askHome("setup"));
+$("#dnBack").addEventListener("click", () => goHome("setup"));
+$("#dnPrev").addEventListener("click", () => { page = 0; go("reread"); renderRead(); });
+$("#again").addEventListener("click", () => { story = null; go("setup"); renderSetup(); });
+
+/* ---------- えほん（A5よこながの本：A4たてに 2ページずつ → はんぶんに きって ホチキス） ---------- */
+const W = 2480, H = 3508; // A4たて 300dpi（1まい）
+const PW = 2480, PH = 1754; // 1ページ（A5よこ）
+const SMALLSET = new Set([...SMALL, "っ","ッ"]);
+const NOSTART = "、。，．！？!?」』）ー〜…ぁぃぅぇぉっゃゅょァィゥェォッャュョ";
+function drawStrokes(ctx, strokes, x, y, w, h, lw){
+  ctx.save(); ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = lw; ctx.strokeStyle = "#222";
+  for (const st of strokes) { ctx.beginPath(); st.forEach((p,i) => i ? ctx.lineTo(x+p[0]*w, y+p[1]*h) : ctx.moveTo(x+p[0]*w, y+p[1]*h)); if (st.length===1) ctx.lineTo(x+st[0][0]*w+1, y+st[0][1]*h); ctx.stroke(); }
+  ctx.restore();
+}
+// 文字の列 cells: {c, hw}
+function cellsOf(line){
+  const cells = [];
+  for (const part of line.split(/(【.+?】)/)) {
+    const m = part.match(/^【(.+?)】$/);
+    if (m) { const k = m[1]; [...(pick[k]||"")].forEach((c,i) => cells.push({c, hw: hw[k] && hw[k][i], mark: true})); }
+    else for (const c of show(part, story)) cells.push({c});
+  }
+  return cells;
+}
+function layoutCells(cells, vertical, fs, boxW, boxH){
+  // 行（列）に分ける。空白の位置で折り返しやすくする
+  const step = fs * 1.05, lineGap = fs * 1.75, cap = Math.max(1, Math.floor((vertical ? boxH : boxW) / step));
+  const rows = [[]];
+  // 折り返してよいのは：空白のあと・句読点のあと・選んだ言葉の前後
+  const words = []; let cur = [];
+  cells.forEach((c, k) => {
+    const prev = cells[k-1];
+    if (cur.length && prev && !prev.mark && c.mark) { words.push(cur); cur = []; } // 選んだ言葉の前では切ってよい。うしろの「も」「が」は言葉といっしょに
+    cur.push(c);
+    if (/[ 　、。]/.test(c.c)) { words.push(cur); cur = []; }
+  });
+  if (cur.length) words.push(cur);
+  for (const word of words) {
+    let row = rows[rows.length-1];
+    if (row.length && row.length + word.length > cap && word.length <= cap) { rows.push([]); row = rows[rows.length-1]; }
+    for (const c of word) { if (row.length >= cap) { rows.push([]); row = rows[rows.length-1]; } if (!(row.length===0 && /[ 　]/.test(c.c))) row.push(c); }
+  }
+  const rs = rows.filter(r => r.length);
+  for (let r = 1; r < rs.length; r++) while (rs[r].length && NOSTART.includes(rs[r][0].c)) rs[r-1].push(rs[r].shift());
+  for (let r = 0; r < rs.length - 1; r++) while (rs[r].length > 1 && "「『（".includes(rs[r][rs[r].length-1].c)) rs[r+1].unshift(rs[r].pop()); // 「 は 行の おわりに のこさない
+  for (let r = 0; r < rs.length - 1; r++) while (rs[r].length > 1 && "「『（".includes(rs[r][rs[r].length-1].c)) rs[r+1].unshift(rs[r].pop());
+  return {rows: rs.filter(r => r.length), step, lineGap};
+}
+function drawText(ctx, line, vertical, fs, bx, by, bw, bh){
+  const {rows, step, lineGap} = layoutCells(cellsOf(line), vertical, fs, bw, bh);
+  ctx.save(); ctx.fillStyle = "#222"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `600 ${fs}px "Klee One"`;
+  rows.forEach((row, r) => row.forEach((cell, k) => {
+    const cx = vertical ? bx + bw - fs/2 - r*lineGap : bx + k*step + fs/2;
+    const cy = vertical ? by + k*step + fs/2 : by + fs/2 + r*lineGap;
+    if (cell.mark) { ctx.save(); ctx.fillStyle = "#fff1c9"; ctx.fillRect(cx-step/2, cy-step/2, step, step); ctx.restore(); }
+    if (cell.hw && cell.hw.length) { drawStrokes(ctx, cell.hw, cx - fs*.5, cy - fs*.5, fs, fs, fs*.08); return; }
+    let c = cell.c, dx = 0, dy = 0, rot = 0;
+    if (/[ 　]/.test(c)) return;
+    if (vertical) {
+      if ("、。，．".includes(c)) { dx = fs*.55; dy = -fs*.55; }
+      else if (SMALLSET.has(c)) { dx = fs*.12; dy = -fs*.12; }
+      else if ("ー〜…―".includes(c)) rot = Math.PI/2;
+      else if (c === "「") c = "﹁"; else if (c === "」") c = "﹂";
+    }
+    ctx.save(); ctx.translate(cx+dx, cy+dy); if (rot) ctx.rotate(rot); ctx.fillText(c, 0, fs*.04); ctx.restore();
+  }));
+  ctx.restore();
+  return rows.length;
+}
+function stickerCircles(ctx, x, y, n, r){
+  ctx.save(); ctx.setLineDash([r*.25, r*.2]); ctx.lineWidth = 4; ctx.strokeStyle = "#c9b48e";
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x + i*r*2.6, y, r, 0, Math.PI*2); ctx.stroke(); }
+  ctx.restore();
+}
+// 1ページ（A5よこ）を描く。kind: "cover" / "page" / "end"。とじる がわ（縦書きは右・横書きは左）を ひろく あける
+function drawLeaf(ctx, kind, idx, vertical){
+  const m = 118, bind = 200; // ふち10mm、とじしろ さらに17mm
+  const x0 = vertical ? m : m + bind, x1 = vertical ? PW - m - bind : PW - m, y0 = m, y1 = PH - m, iw = x1 - x0, ih = y1 - y0;
+  ctx.save();
+  // ホチキスの しるし（とじる がわ）
+  ctx.strokeStyle = "#cfc3ad"; ctx.lineWidth = 4;
+  const sx = vertical ? PW - m*.9 : m*.9;
+  for (const yy of [PH*.25, PH*.75]) { ctx.beginPath(); ctx.moveTo(sx, yy - 40); ctx.lineTo(sx, yy + 40); ctx.stroke(); }
+  const num = (t) => { ctx.save(); ctx.fillStyle = "#b5a88f"; ctx.font = `500 46px "Zen Maru Gothic"`; ctx.textAlign = "center"; ctx.fillText(t, (x0 + x1) / 2, PH - m*.45); ctx.restore(); };
+  if (kind === "cover") {
+    ctx.fillStyle = "#fff6e3"; ctx.fillRect(0, 0, PW, PH);
+    ctx.strokeStyle = "#e8603c"; ctx.lineWidth = 10; ctx.strokeRect(x0, y0, iw, ih);
+    const tt = story.bookTitle || story.title, pad = 70;
+    if (vertical) {
+      // 右に 題名（たて）、左に 絵、左下に さく
+      let fs = 190; const tw = 280;
+      while (fs > 110 && layoutCells(cellsOf(tt), true, fs, tw, ih - pad*2).rows.length > 1) fs *= 0.94;
+      drawText(ctx, tt, true, fs, x1 - pad - tw, y0 + pad, tw, ih - pad*2);
+      const ax = x0 + pad, aw = iw - tw - pad*3;
+      drawArt(ctx, story.art.cover, ax, y0 + pad, aw, ih*.62);
+      nameBox(ctx, ax, y0 + ih*.72, aw, ih*.2);
+    } else {
+      let fs = 170;
+      while (fs > 100 && layoutCells(cellsOf(tt), false, fs, iw - pad*2, 400).rows.length > 1) fs *= 0.94;
+      drawText(ctx, tt, false, fs, x0 + pad, y0 + pad, iw - pad*2, fs*1.2);
+      const top = y0 + pad + fs*1.6;
+      drawArt(ctx, story.art.cover, x0 + pad, top, iw - pad*2, y1 - top - ih*.26);
+      nameBox(ctx, x0 + iw*.45, y0 + ih*.76, iw*.55 - pad, ih*.18);
+    }
+  } else if (kind === "page") {
+    const l = pages[idx] || "";
+    if (isNight(story)) { ctx.fillStyle = ["#fffdf8","#fbf3e2","#f6e8cc","#f0dcb4","#e9cf9d","#e2c288"][Math.min(5, Math.floor(idx * 6 / Math.max(1, pages.length)))]; ctx.fillRect(0, 0, PW, PH); }
+    // たてがき：右（とじる がわ）に 文、左に 絵 ／ よこがき：上に 絵、下に 文（よこ いっぱい）
+    const tw = vertical ? iw * .32 : iw, gap = 50, th0 = vertical ? ih : ih * .34; // 正式版：背景こみの よこながの 絵を 大きく（文は 32%）
+    const aw = vertical ? iw - tw - gap : iw, ah = vertical ? ih : ih - th0 - gap;
+    const ax = x0, ay = y0, tx = vertical ? x1 - tw : x0, ty = vertical ? y0 : y1 - th0;
+    if (!drawArt(ctx, pageImgId(idx), ax, ay, aw, ah)) { // 絵が まだ ない ページ：じぶんで えを かく わく // 絵の ない おはなし：じぶんで えを かく わく
+      ctx.save(); ctx.strokeStyle = "#e6dac4"; ctx.lineWidth = 5; ctx.setLineDash([22,16]);
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ax, ay, aw, ah, 30) : ctx.rect(ax, ay, aw, ah); ctx.stroke();
+      ctx.fillStyle = "#c9b48e"; ctx.font = `500 52px "Zen Maru Gothic"`; ctx.textAlign = "center"; ctx.fillText("えを かこう", ax + aw/2, ay + ah - 50); ctx.restore();
+    }
+    // 文：はいる いちばん 大きな 字に（たてがきは 2〜4ぎょう、よこがきも おなじくらい）
+    const th = th0 - (vertical ? 40 : 0);
+    let fs = vertical ? 118 : 104;
+    const fits = f => { const L = layoutCells(cellsOf(l), vertical, f, tw, th); return vertical ? L.rows.length * L.lineGap <= tw + f*.7 : L.rows.length * L.lineGap <= th; };
+    while (fs > 64 && !fits(fs)) fs *= 0.94;
+    if (vertical) drawText(ctx, l, true, fs, tx, ty + 20, tw, th);
+    else { const L = layoutCells(cellsOf(l), false, fs, tw, th), h = L.rows.length * L.lineGap - (L.lineGap - fs); drawText(ctx, l, false, fs, tx, ty + Math.max(0, (th - h) / 2), tw, th); }
+    num(String(idx + 1));
+  } else if (kind === "end") {
+    ctx.fillStyle = "#222"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if (vertical) drawText(ctx, "おしまい", true, 170, x1 - 340, y0 + 120, 200, ih - 240);
+    else { ctx.font = `600 170px "Klee One"`; ctx.fillText("おしまい", x0 + iw*.3, PH*.45); }
+    const cx = vertical ? x0 + iw*.38 : x0 + iw*.74, d = new Date();
+    ctx.fillStyle = "#555"; ctx.font = `600 64px "Klee One"`; ctx.textBaseline = "alphabetic";
+    ctx.fillText("つくった ひ", cx, PH*.30);
+    ctx.font = `600 84px "Klee One"`;
+    ctx.fillText(`${d.getFullYear()}ねん ${d.getMonth()+1}がつ ${d.getDate()}にち`, cx, PH*.30 + 130);
+    const r = 95, ns = isNight(story) ? 1 : 3; stickerCircles(ctx, cx - r*1.3*(ns-1), PH*.66, ns, r);
+    ctx.fillStyle = "#b5a88f"; ctx.font = `500 46px "Zen Maru Gothic"`; ctx.fillText("シールを はろう", cx, PH*.66 + r*2);
+  }
+  ctx.restore();
+}
+function nameBox(ctx, x, y, w, h){
+  ctx.save(); ctx.fillStyle = "#555"; ctx.font = `600 64px "Klee One"`; ctx.textAlign = "left";
+  ctx.fillText("さく", x, y - 20);
+  ctx.strokeStyle = "#e6dac4"; ctx.lineWidth = 4; ctx.setLineDash([14,10]); ctx.strokeRect(x, y, w, h); ctx.restore();
+  if (name.length) drawStrokes(ctx, name, x + 10, y + 6, w - 20, h - 12, 18);
+}
+const IMGS = {};
+function loadImg(n){ return IMGS[n] || (IMGS[n] = (PACK[n] ? ensurePack(PACK[n]) : Promise.resolve()).then(() => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = imgSrc(n); }))); }
+let ART = {}; // 印刷のときに読みこんだ絵（ID → Image）
+const loadUrl = u => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = u; });
+async function loadArtFor(){
+  ART = {};
+  const ids = new Set([story.art.cover, ...pages.map((_, i) => pageImgId(i))].filter(id => id && IMG[id]));
+  await Promise.all([...ids].map(async id => { ART[id] = await loadUrl(IMG[id]); }));
+}
+function drawContain(ctx, im, x, y, w, h){
+  const s = Math.min(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s;
+  ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+function drawArt(ctx, id, x, y, w, h){ const im = id && ART[id]; if (!im) return false; drawContain(ctx, im, x, y, w, h); return true; }
+// ページの ならび：ひょうし → ほんぶん → おしまい
+function leaves(){ return [{kind: "cover"}, ...pages.map((_, i) => ({kind: "page", idx: i})), {kind: "end"}]; }
+async function renderSheets(){
+  await loadKana(); await loadArtFor();
+  const vertical = S.dir === "tate", L = leaves(), out = [];
+  for (let i = 0; i < L.length; i += 2) {
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0,0,W,H);
+    [L[i], L[i+1]].forEach((lf, k) => { if (!lf) return; ctx.save(); ctx.translate(0, k*PH); drawLeaf(ctx, lf.kind, lf.idx, vertical); ctx.restore(); });
+    // きる せん（まんなか）
+    ctx.save(); ctx.strokeStyle = "#e8603c"; ctx.lineWidth = 4; ctx.setLineDash([24,14]);
+    ctx.beginPath(); ctx.moveTo(0, PH); ctx.lineTo(W, PH); ctx.stroke();
+    ctx.fillStyle = "#e8603c"; ctx.font = `500 40px "Zen Maru Gothic"`; ctx.textAlign = "left"; ctx.fillText("✂ ここで きる", 40, PH - 18);
+    ctx.restore();
+    out.push(cv);
+  }
+  return out;
+}
+// がめんの みほん：ページを よみじゅんに ならべる（4れつ）
+async function previewOf(sheets){
+  const cols = 3, sw = 640, sh = Math.round(sw * PH / PW), gap = 24, n = leaves().length;
+  const rows = Math.ceil(n / cols), cv = document.createElement("canvas");
+  cv.width = cols * sw + (cols + 1) * gap; cv.height = rows * sh + (rows + 1) * gap;
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#e9e2d4"; ctx.fillRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < n; i++) {
+    const c = S.dir === "tate" ? cols - 1 - (i % cols) : i % cols, r = Math.floor(i / cols);
+    ctx.drawImage(sheets[i >> 1], 0, (i & 1) * PH, PW, PH, gap + c * (sw + gap), gap + r * (sh + gap), sw, sh);
+  }
+  return cv;
+}
+let sheets = null;
+async function makeBook(){
+  go("done");
+  $("#preview").removeAttribute("src");
+  sheets = await renderSheets();
+  $("#preview").src = (await previewOf(sheets)).toDataURL("image/jpeg", 0.85);
+  $("#saveNote").textContent = `A4たて ${sheets.length}まい・かたほうの めんだけに、「じっさいの おおきさ（100%）」で いんさつ。`;
+}
+// 保存：Claude の中なら保存機能、ふつうのWebページならそのままダウンロード
+async function saveFile(filename, blob){
+  let dl = null;
+  if (window.claude && window.claude.use) { try { dl = await window.claude.use("downloads"); } catch(e){} }
+  if (dl) return dl.save({filename, data: blob});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function loadJsPDF(){
+  if (window.jspdf) return Promise.resolve();
+  return new Promise((ok, ng) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; s.onload = ok; s.onerror = ng; document.head.appendChild(s); });
+}
+$("#save").addEventListener("click", async () => {
+  if (!sheets) return;
+  const btn = $("#save"); btn.disabled = true;
+  try {
+    await loadJsPDF();
+    const pdf = new window.jspdf.jsPDF({orientation: "portrait", unit: "mm", format: "a4"});
+    sheets.forEach((cv, i) => { if (i) pdf.addPage("a4", "portrait"); pdf.addImage(cv.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 210, 297); });
+    const title = titleText().replace(/[\\/:*?"<>|\s]+/g, "");
+    await saveFile(`えほん_${title}.pdf`, pdf.output("blob"));
+    toast("ほぞん しました。ファイルから いんさつしてね");
+  } catch (e) {
+    toast(e && e.code === "declined" ? "ほぞんを やめました" : "ほぞん できませんでした。えを ながおしして ほぞんしてね");
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- おてがみ ---------- */
+const LETTERS = [{"id": "L01", "title": "あそびの さそい", "theme": "ともだち", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "こんど　【あそび】　しようね。", "【じぶん】より"], "choices": {"あそび": ["すなば", "ぶらんこ", "おりがみ", "つみき", "ぬりえ"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L02", "title": "すきな もの", "theme": "ともだち", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "わたしの　すきな　ものは　【すきなもの】だよ。", "【じぶん】より"], "choices": {"すきなもの": ["いぬ", "ねこ", "ぱんだ", "ばす", "りんご"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L03", "title": "たのしかったね", "theme": "ともだち", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "きょうの　【あそび】、たのしかったね。", "【じぶん】より"], "choices": {"あそび": ["おえかき", "うた", "えほん", "まり", "たいこ"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L04", "title": "ずっと なかよし", "theme": "ともだち", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "また　【ばしょ】で　あそぼうね。", "ずっと　なかよしだよ。", "【じぶん】より"], "choices": {"ばしょ": ["にわ", "すなば", "もり", "はら", "へや"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L05", "title": "ありがとう", "theme": "おれい", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "【もの】を　ありがとう。", "たいせつに　するね。", "【じぶん】より"], "choices": {"もの": ["えほん", "おりがみ", "はな", "あめ", "りぼん"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L06", "title": "おたんじょうび", "theme": "おたんじょうび", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "おたんじょうび　おめでとう。", "いっしょに　【たべもの】を　たべようね。", "【じぶん】より"], "choices": {"たべもの": ["ぷりん", "あいす", "いちご", "めろん", "ぱん"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L07", "title": "おうちの ひとへ ありがとう", "theme": "かぞく", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "いつも　【うれしいこと】を　ありがとう。", "だいすきだよ。", "【じぶん】より"], "choices": {"うれしいこと": ["ごはん", "おやつ", "えほん", "おんぶ", "さんぽ"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L08", "title": "おでかけ しよう", "theme": "かぞく", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "おやすみの　ひに　【ばしょ】に　いこうね。", "【じぶん】より"], "choices": {"ばしょ": ["うみ", "やま", "もり", "かわ", "みせ"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L09", "title": "ごはん おいしかったよ", "theme": "かぞく", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "つくってくれた　【たべもの】、おいしかったよ。", "【じぶん】より"], "choices": {"たべもの": ["おにぎり", "たまご", "ぱん", "うどん", "おでん"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L10", "title": "げんき？", "theme": "じいじ・ばあば", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "げんき？　こんど　いっしょに　【たべもの】を　たべようね。", "【じぶん】より"], "choices": {"たべもの": ["すいか", "みかん", "りんご", "もち", "だんご"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L11", "title": "すてきな ものを ありがとう", "theme": "じいじ・ばあば", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "すてきな　【もの】を　ありがとう。", "うれしかったよ。", "【じぶん】より"], "choices": {"もの": ["えほん", "かばん", "くつ", "くれよん", "おりがみ"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L12", "title": "はるだね", "theme": "はる", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "はるだね。【はな】を　みつけたよ。", "【じぶん】より"], "choices": {"はな": ["さくら", "たんぽぽ", "すみれ", "れんげ", "なずな"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L13", "title": "なつだね", "theme": "なつ", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "なつだね。【いきもの】を　みつけたよ。", "【じぶん】より"], "choices": {"いきもの": ["せみ", "ほたる", "かに", "かえる", "とんぼ"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L14", "title": "あきだね", "theme": "あき", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "あきだね。【あきのもの】を　ひろったよ。", "【じぶん】より"], "choices": {"あきのもの": ["どんぐり", "くり", "くるみ", "もみじ", "まつかさ"]}, "kata": {}, "pages_art": null, "wordimg": {}}, {"id": "L15", "title": "ふゆだね", "theme": "ふゆ", "mode": "hira", "shelf": "いつも", "lines": ["【あいて】へ", "さむいね。【ふゆのもの】で　あそぼうね。", "【じぶん】より"], "choices": {"ふゆのもの": ["ゆき", "そり", "こま", "たこ", "かるた"]}, "kata": {}, "pages_art": null, "wordimg": {}}];
+const PAPERS = [
+ {n:"はるの のはら", bg:"#fffbe8", c:["#f2c23a","#8fc46a","#f4a7b9"], m:"spring"},
+ {n:"なつの うみべ", bg:"#eef8ff", c:["#7cc3e8","#4a90c2","#f7a8a0"], m:"sea"},
+ {n:"あきの もり", bg:"#fff5ea", c:["#e8873a","#a0663a","#d9a62e"], m:"autumn"},
+ {n:"ふゆの ゆきあそび", bg:"#f3f8ff", c:["#9cc4e4","#d9534f","#b8c4cf"], m:"winter"},
+ {n:"むしさん たんけん", bg:"#f4faec", c:["#6bab5a","#a07b4f","#d9534f"], m:"bugs"},
+ {n:"おはなばたけ", bg:"#fff4f8", c:["#f49ac1","#b79ae0","#f2c23a"], m:"flowers"},
+ {n:"にじと あめつぶ", bg:"#f5faff", c:["#f4a3a3","#f6d365","#8fd3c7","#9cc4e4"], m:"rainbow"},
+ {n:"ほしぞらと つき", bg:"#f4f1ff", c:["#b9a8e6","#f0c94e","#5b6b9a"], m:"night"},
+ {n:"のりもの だいしゅうごう", bg:"#f1faff", c:["#e8603c","#7cc3e8","#f2c23a","#8fd3a8"], m:"ride"},
+ {n:"もりの なかよし どうぶつ", bg:"#f7f6ec", c:["#6bab5a","#a07b4f","#e8873a"], m:"forest"},
+ {n:"おたんじょうび おめでとう", bg:"#fff7f2", c:["#f49ac1","#f6d365","#8fd3c7","#9cc4e4"], m:"party"},
+ {n:"わくわく くだもの・おやつ", bg:"#fff5f4", c:["#e85a5a","#f2c23a","#8fc56b"], m:"fruit"},
+];
+const LW = Object.assign({to:"1", word:"1", from:"1"}, store.get("lwrite", {}));
+let LPRE = {}; // おうちの ひとが さきに えらんだ 空欄の ことば
+let tpl = null, paper = 0, lsteps = [], lstep = 0, lsheet = null, lpreset = {};
+// おうちの ひとが うった ぶん（あれば テンプレートの かわりに つかう）
+const bodyLines = () => $("#lsBody").value.split(/\n+/).map(l => l.trim()).filter(Boolean).slice(0, 4);
+function curTpl(){
+  const b = bodyLines();
+  if (!b.length) return tpl;
+  return {id: "custom", title: "じぶんで つくった おてがみ", theme: "", choices: {}, body: b,
+          lines: ["【あいて】へ", ...b.map((_, i) => `【ほんぶん${i+1}】`), "【じぶん】より"]};
+}
+
+function lwords(kind){ const ws = (tpl.choices[kind] || []).slice(); return S.mode === "mix" ? ws.map(w => LOAN.includes(w) ? kata(w) : w) : ws; }
+function lplain(line){ const b = bodyLines(); return show(line.replace(/【ほんぶん(\d+)】/g, (m, i) => b[i-1] || "").replace(/【(.+?)】/g, (m, k) => LPRE[k] || m).replace(/【あいて】/g, $("#lsTo").value.trim() || "〇〇").replace(/【じぶん】/g, $("#lsFrom").value.trim() || "〇〇")); }
+function openLsetup(){
+  story = null;
+  if (!tpl) { tpl = LETTERS[Math.floor(Math.random() * LETTERS.length)]; LPRE = {}; }
+  $("#lsFrom").value = store.get("from", "");
+  go("lsetup"); renderSetup(); drawPaperThumbs();
+}
+function renderLsetup(){
+  if (!tpl) return;
+  $("#lsText").textContent = curTpl().lines.map(lplain).join("\n");
+  $("#lsMine").hidden = !bodyLines().length;
+  // 空欄の ことばも さきに えらべる（えらばなければ、こどもが 3つから えらぶ）
+  const kinds = [...new Set(curTpl().lines.flatMap(slotsIn))].filter(k => k !== "あいて" && k !== "じぶん" && !/^ほんぶん/.test(k));
+  $("#lsWords").hidden = !kinds.length;
+  // 空欄の ことばは おうちの ひとが じゆうに うつ（2026-12-15 先生「選択肢ではなく」）。からっぽなら こどもが 3つから えらぶ
+  const sig = tpl.id + "|" + kinds.join(",");
+  if ($("#lsWords").dataset.sig !== sig) {
+    $("#lsWords").dataset.sig = sig;
+    $("#lsWords").innerHTML = kinds.map(k => `<label class="fld">${esc(k)}は？<input data-lw="${esc(k)}" maxlength="12" autocomplete="off" value="${esc(LPRE[k] || "")}" placeholder="れい：${esc(lwords(k).slice(0, 2).join("、"))}（からっぽなら こどもが えらぶ）"></label>`).join("");
+  }
+  $("#lsMake").textContent = bodyLines().length ? "つくった ぶんを なおす" : "ぶんを じぶんで つくる";
+  $("#lsAll").innerHTML = LETTERS.map(t => `<button class="card" data-id="${esc(t.id)}" aria-pressed="${t===tpl}">${esc(t.title)}<small>${esc(t.theme)}</small></button>`).join("");
+  document.querySelectorAll("[data-lk]").forEach(g => g.querySelector("button").setAttribute("aria-pressed", LW[g.dataset.lk] === "1"));
+  document.querySelectorAll(".paper").forEach((b,i) => b.setAttribute("aria-pressed", i === paper));
+  const noTo = !$("#lsTo").value.trim(), noFrom = LW.from === "1" && !$("#lsFrom").value.trim();
+  $("#lsStart").disabled = noTo || noFrom;
+  $("#lsWhy").textContent = noTo || noFrom ? `「${noTo ? "だれに" : "だれから"}」の なまえを いれると はじめられます。` : "";
+}
+document.querySelectorAll("[data-lk]").forEach(g => g.addEventListener("click", () => { LW[g.dataset.lk] = LW[g.dataset.lk] === "1" ? "0" : "1"; store.set("lwrite", LW); renderLsetup(); }));
+$("#lsWords").addEventListener("input", e => { const g = e.target.closest("[data-lw]"); if (!g) return; LPRE[g.dataset.lw] = g.value.trim(); renderLsetup(); });
+$("#lsOther").addEventListener("click", () => { $("#lsBody").value = ""; LPRE = {}; $("#lsWords").dataset.sig = ""; if (LETTERS.length < 2) return; let t; do { t = LETTERS[Math.floor(Math.random() * LETTERS.length)]; } while (t === tpl); tpl = t; renderLsetup(); });
+$("#lsList").addEventListener("click", () => openSheet("#lsPick"));
+$("#lsAll").addEventListener("click", e => { const b = e.target.closest(".card"); if (!b) return; tpl = LETTERS.find(t => t.id === b.dataset.id); $("#lsBody").value = ""; LPRE = {}; $("#lsWords").dataset.sig = ""; $("#lsPick").hidden = true; renderLsetup(); });
+$("#lsMake").addEventListener("click", () => { openSheet("#lsMakeOv"); $("#lsBody").focus(); });
+$("#bdClear").addEventListener("click", () => { $("#lsBody").value = ""; $("#lsMakeOv").hidden = true; renderLsetup(); });
+["#lsTo","#lsFrom","#lsBody"].forEach(id => $(id).addEventListener("input", () => { if (id === "#lsFrom") store.set("from", $("#lsFrom").value.trim()); renderLsetup(); }));
+$("#lsBack").addEventListener("click", () => go("title"));
+$("#papers").addEventListener("click", e => { const b = e.target.closest(".paper"); if (!b) return; paper = +b.dataset.i; renderLsetup(); });
+// 便箋の ふちの 絵（letter-01〜12。PAPERS と 同じ じゅん）
+const FRAMES = [];
+function loadFrames(){ return Promise.all(PAPERS.map((p, i) => loadImg("letter-" + String(i+1).padStart(2, "0")).then(im => { FRAMES[i] = im; }))); }
+async function drawPaperThumbs(){
+  if ($("#papers").children.length) return;
+  await loadFrames();
+  if ($("#papers").children.length) return;
+  $("#papers").innerHTML = PAPERS.map((p,i) => `<button class="paper" data-i="${i}"><canvas width="210" height="297"></canvas>${esc(p.n)}</button>`).join("");
+  $("#papers").querySelectorAll("canvas").forEach((cv,i) => drawPaper(cv.getContext("2d"), 210, 297, PAPERS[i], null));
+  renderLsetup();
+}
+
+/* 手紙を書く */
+let ltpl = null; // かいている おてがみ（テンプレート か じぶんで うった ぶん）
+$("#lsStart").addEventListener("click", () => {
+  ltpl = curTpl();
+  pick = {}; hw = {}; lastOrder = {}; lpreset = {};
+  pick["あいて"] = $("#lsTo").value.trim(); pick["じぶん"] = $("#lsFrom").value.trim() || "";
+  lsteps = [];
+  if (LW.to === "1") lsteps.push({k: "あいて", name: true});
+  for (const k of [...new Set(ltpl.lines.flatMap(slotsIn))]) {
+    if (k === "あいて" || k === "じぶん") continue;
+    const m = k.match(/^ほんぶん(\d+)$/);
+    if (m) { pick[k] = ltpl.body[m[1]-1]; if (LW.word === "1") lsteps.push({k, name: true, body: true}); continue; }
+    if (LPRE[k]) { pick[k] = LPRE[k]; if (LW.word === "1") lsteps.push({k, name: true, pre: true}); continue; }
+    delete pick[k]; lsteps.push({k});
+    const ws = lwords(k); for (let i = ws.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [ws[i],ws[j]] = [ws[j],ws[i]]; }
+    lpreset[k] = ws.slice(0, 3);
+  }
+  if (LW.from === "1" && pick["じぶん"]) lsteps.push({k: "じぶん", name: true});
+  lstep = 0;
+  $("#ltTitle").textContent = ltpl.title;
+  const start = () => { go("letter"); renderLetter(); };
+  if (S.pmodel !== "1") return start();
+  // こどもが かく ところの 字のうち、まだ ない字を おうちの ひとに かいてもらう
+  const strs = [];
+  for (const st of lsteps) strs.push(st.name ? show(pick[st.k]) : lpreset[st.k].join(""));
+  const need = missingChars(strs);
+  if (need.length) openPwrite(need, start, "この おてがみで こどもが かく じです。"); else start();
+});
+function renderLetter(){
+  const tpl = ltpl;
+  $("#ltText").innerHTML = tpl.lines.map(l => lineHtml(l, "pick")).join("<br>");
+  const st = lsteps[lstep];
+  $("#ltChoices").innerHTML = "";
+  if (!st) { $("#ltAsk").textContent = "できた！ びんせんに しよう"; $("#ltNext").disabled = false; $("#ltNext").classList.add("go"); return; }
+  $("#ltNext").disabled = true; $("#ltNext").classList.remove("go");
+  if (st.name) {
+    $("#ltAsk").textContent = st.body ? "この ぶんを かこう" : st.pre ? "この ことばを かこう" : st.k === "あいて" ? "あいての なまえを かこう" : "じぶんの なまえを かこう";
+    $("#ltChoices").innerHTML = `<button class="choice" data-name="1">${wordHtml(show(pick[st.k]))}</button>`;
+  } else {
+    $("#ltAsk").textContent = "どれに する？";
+    $("#ltChoices").innerHTML = lpreset[st.k].map(w => `<button class="choice" data-w="${esc(w)}" aria-label="${esc(w)}">${wordHtml(w)}</button>`).join("");
+  }
+}
+const nextLstep = () => { lstep++; renderLetter(); };
+$("#ltChoices").addEventListener("click", e => {
+  const b = e.target.closest(".choice"); if (!b) return;
+  const st = lsteps[lstep];
+  if (b.dataset.name) { openWrite(st.k, show(pick[st.k]), nextLstep); return; }
+  const w = b.dataset.w;
+  if (LW.word === "1") openWrite(st.k, w, nextLstep); else { pick[st.k] = w; nextLstep(); }
+});
+$("#ltBack").addEventListener("click", () => askHome("lsetup"));
+$("#ltPrev").addEventListener("click", () => go("lsetup"));
+$("#ltNext").addEventListener("click", makeLetter);
+
+/* 便箋（A4たて） */
+function petals(ctx, x, y, r, col){ ctx.fillStyle = col; for (let i = 0; i < 5; i++) { const a = i*Math.PI*2/5; ctx.beginPath(); ctx.arc(x+Math.cos(a)*r*.6, y+Math.sin(a)*r*.6, r*.48, 0, 7); ctx.fill(); } ctx.fillStyle = "#f6d365"; ctx.beginPath(); ctx.arc(x, y, r*.35, 0, 7); ctx.fill(); }
+function leaf(ctx, x, y, r, col, rot){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0,0,r,r*.5,0,0,7); ctx.fill(); ctx.strokeStyle = "#ffffff99"; ctx.lineWidth = r*.08; ctx.beginPath(); ctx.moveTo(-r*.8,0); ctx.lineTo(r*.8,0); ctx.stroke(); ctx.restore(); }
+function star(ctx, x, y, r, col){ ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, q = i%2 ? r*.45 : r; ctx.lineTo(x+Math.cos(a)*q, y+Math.sin(a)*q); } ctx.closePath(); ctx.fill(); }
+function flake(ctx, x, y, r, col){ ctx.strokeStyle = col; ctx.lineWidth = r*.12; ctx.lineCap = "round"; for (let i = 0; i < 6; i++) { const a = i*Math.PI/3; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(a)*r, y+Math.sin(a)*r); ctx.stroke(); } }
+function dot(ctx, x, y, r, col, line){ ctx.beginPath(); ctx.arc(x, y, r, 0, 7); if (line) { ctx.strokeStyle = col; ctx.lineWidth = r*.15; ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); } }
+function cloud(ctx, x, y, r){ ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#d8dee6"; ctx.lineWidth = r*.06; [[-.6,0,.5],[0,-.25,.65],[.6,0,.5]].forEach(([dx,dy,k]) => { ctx.beginPath(); ctx.arc(x+dx*r, y+dy*r, k*r, 0, 7); ctx.fill(); ctx.stroke(); }); }
+function balloon(ctx, x, y, r, col){ ctx.strokeStyle = "#b9b0a0"; ctx.lineWidth = r*.05; ctx.beginPath(); ctx.moveTo(x, y+r*1.15); ctx.quadraticCurveTo(x+r*.3, y+r*1.8, x, y+r*2.4); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, r*.85, r*1.1, 0, 0, 7); ctx.fill(); }
+function fruit(ctx, x, y, r, col){ dot(ctx, x, y, r, col); leaf(ctx, x+r*.35, y-r*1.05, r*.45, "#8fc56b", -.6); }
+function ladybug(ctx, x, y, r){ dot(ctx, x-r*.85, y, r*.45, "#333"); dot(ctx, x, y, r, "#d9534f"); ctx.strokeStyle = "#333"; ctx.lineWidth = r*.08; ctx.beginPath(); ctx.moveTo(x-r, y); ctx.lineTo(x+r, y); ctx.stroke(); [[.3,.45],[.3,-.45],[-.3,.5],[-.3,-.5]].forEach(([a,b]) => dot(ctx, x+a*r, y+b*r, r*.16, "#333")); }
+function tree(ctx, x, y, r, col){ ctx.fillStyle = "#a07b4f"; ctx.fillRect(x-r*.12, y+r*.5, r*.24, r*.6); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y-r*1.1); ctx.lineTo(x+r*.8, y+r*.6); ctx.lineTo(x-r*.8, y+r*.6); ctx.closePath(); ctx.fill(); }
+function decorate(ctx, W, H, p){
+  const u = W/30, c = p.c, top = H*.035, mx = W*.07;
+  const row = (y, f) => { for (let i = 0; i < 7; i++) f(mx + i*(W-2*mx)/6, y + (i%2 ? u*.6 : 0), i); };
+  switch (p.m) {
+    case "spring": row(top+u, (x,y,i) => i%2 ? leaf(ctx,x,y,u*.8,c[1],.5) : petals(ctx,x,y,u,i%4?c[0]:c[2])); petals(ctx, W*.12, H*.47, u*.8, c[0]); leaf(ctx, W*.18, H*.47, u*.7, c[1], -.4); break;
+    case "sea": for (let k = 0; k < 2; k++) { ctx.strokeStyle = c[k]; ctx.lineWidth = u*.3; ctx.beginPath(); for (let x = mx; x <= W-mx; x += 4) ctx.lineTo(x, top+u*(1+k*1.2) + Math.sin(x/(u*1.5))*u*.4); ctx.stroke(); } [[.15,.46],[.2,.44],[.85,.45]].forEach(([a,b]) => dot(ctx, W*a, H*b, u*.45, c[0], true)); dot(ctx, W*.88, H*.15, u*.7, c[2]); break;
+    case "autumn": row(top+u, (x,y,i) => i%3===1 ? fruit(ctx,x,y,u*.6,c[1]) : leaf(ctx,x,y,u*.9,i%2?c[2]:c[0],i)); leaf(ctx, W*.85, H*.46, u*.9, c[0], 2); break;
+    case "winter": row(top+u, (x,y,i) => flake(ctx,x,y,u*.8,c[i%2?0:2])); dot(ctx, W*.14, H*.465, u*.9, "#ffffff"); dot(ctx, W*.14, H*.465, u*.9, "#c9d6e3", true); dot(ctx, W*.14, H*.43, u*.65, "#ffffff"); dot(ctx, W*.14, H*.43, u*.65, "#c9d6e3", true); dot(ctx, W*.14, H*.43, u*.1, "#333"); break;
+    case "bugs": row(top+u, (x,y,i) => i%2 ? leaf(ctx,x,y,u*.8,c[0],i) : ladybug(ctx,x,y,u*.6)); for (let i = 0; i < 6; i++) dot(ctx, W*.1 + i*u*.9, H*.47, u*.18, "#3a3a3a"); break;
+    case "flowers": row(top+u, (x,y,i) => petals(ctx,x,y,u*.9,c[i%3])); row(H*.455, (x,y,i) => i%2 ? leaf(ctx,x,y,u*.6,"#8fc56b",i) : null); break;
+    case "rainbow": for (let k = 0; k < c.length; k++) { ctx.strokeStyle = c[k]; ctx.lineWidth = u*.55; ctx.beginPath(); ctx.arc(W/2, top+u*6.4, u*(6-k*.6), Math.PI*1.08, Math.PI*1.92); ctx.stroke(); } cloud(ctx, W*.28, top+u*3.6, u); cloud(ctx, W*.72, top+u*3.6, u); [[.12,.45],[.17,.43],[.88,.45]].forEach(([a,b],i) => dot(ctx, W*a, H*b, u*.35, c[i+1])); break;
+    case "night": row(top+u, (x,y,i) => star(ctx,x,y,u*(i%2?.5:.75),i%3?c[1]:c[0])); ctx.fillStyle = c[1]; ctx.beginPath(); ctx.arc(W*.86, H*.44, u*1.1, 0, 7); ctx.fill(); ctx.fillStyle = p.bg; ctx.beginPath(); ctx.arc(W*.86+u*.5, H*.44-u*.3, u*.95, 0, 7); ctx.fill(); break;
+    case "ride": row(top+u*.6, (x,y,i) => i%2 ? cloud(ctx,x,y+u*.3,u*.7) : balloon(ctx,x,y,u*.65,c[(i/2)%4])); ctx.strokeStyle = "#c9b48e"; ctx.setLineDash([u*.5,u*.4]); ctx.lineWidth = u*.15; ctx.beginPath(); ctx.moveTo(mx, H*.47); ctx.lineTo(W-mx, H*.47); ctx.stroke(); ctx.setLineDash([]); break;
+    case "forest": row(top+u*1.2, (x,y,i) => tree(ctx,x,y,u*(i%2?.8:1.05),i%2?c[0]:"#8fc56b")); tree(ctx, W*.88, H*.45, u, c[0]); break;
+    case "party": ctx.strokeStyle = "#c9b48e"; ctx.lineWidth = u*.08; ctx.beginPath(); ctx.moveTo(mx, top+u*.4); ctx.quadraticCurveTo(W/2, top+u*1.6, W-mx, top+u*.4); ctx.stroke(); for (let i = 0; i < 11; i++) { const t = i/10, x = mx + t*(W-2*mx), y = top+u*.4 + 4*t*(1-t)*u*.6; ctx.fillStyle = c[i%4]; ctx.beginPath(); ctx.moveTo(x-u*.45, y); ctx.lineTo(x+u*.45, y); ctx.lineTo(x, y+u*1.1); ctx.closePath(); ctx.fill(); } balloon(ctx, W*.2, H*.432, u*.6, c[0]); balloon(ctx, W*.8, H*.432, u*.6, c[2]); break;
+    case "fruit": row(top+u, (x,y,i) => fruit(ctx,x,y,u*.65,c[i%2?1:0])); fruit(ctx, W*.12, H*.46, u*.6, c[0]); break;
+  }
+}
+function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function drawPaper(ctx, W, H, p, lines){
+  ctx.save(); ctx.fillStyle = "#fff"; ctx.fillRect(0,0,W,H);
+  const m = W*.04;
+  ctx.fillStyle = p.bg; roundRect(ctx, m, m, W-2*m, H-2*m, W*.03); ctx.fill();
+  const fr = FRAMES[PAPERS.indexOf(p)];
+  if (fr) ctx.drawImage(fr, m*.6, m*.6, W - m*1.2, H - m*1.2); // Gemini の 便箋の ふち
+  else decorate(ctx, W, H, p);
+  // うえ：えを かく ところ
+  ctx.save(); ctx.strokeStyle = "#d9cdb5"; ctx.lineWidth = Math.max(1, W*.002); ctx.setLineDash([W*.012, W*.01]);
+  roundRect(ctx, W*.1, H*.125, W*.8, H*.29, W*.03); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "#b5a88f"; ctx.font = `500 ${W*.022}px "Zen Maru Gothic"`; ctx.textAlign = "center"; ctx.fillText("えを かこう", W/2, H*.405);
+  // おりせん
+  ctx.save(); ctx.strokeStyle = "#cfc6b6"; ctx.lineWidth = Math.max(1, W*.0015); ctx.setLineDash([W*.012, W*.012]);
+  ctx.beginPath(); ctx.moveTo(m, H/2); ctx.lineTo(W-m, H/2); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "#b5a88f"; ctx.font = `500 ${W*.016}px "Zen Maru Gothic"`; ctx.textAlign = "right"; ctx.fillText("ここで おる", W-m*1.5, H/2 - W*.008);
+  // した：てがみ
+  const fx = W*.08, fy = H*.53, fw = W*.84, fh = H*.34;
+  ctx.fillStyle = "#ffffffcc"; roundRect(ctx, fx, fy, fw, fh, W*.03); ctx.fill();
+  ctx.strokeStyle = p.c[0]; ctx.lineWidth = Math.max(1, W*.003); ctx.stroke();
+  // シールの まる
+  ctx.save(); ctx.setLineDash([W*.008, W*.007]); ctx.strokeStyle = "#c9b48e"; ctx.lineWidth = Math.max(1, W*.0025);
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(W*.62 + i*W*.11, H*.925, W*.045, 0, 7); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = "#b5a88f"; ctx.font = `500 ${W*.018}px "Zen Maru Gothic"`; ctx.textAlign = "center"; ctx.fillText("シールを はろう", W*.73, H*.882);
+  if (lines) letterText(ctx, lines, fx + W*.05, fy + W*.05, fw - W*.1, fh - W*.1, S.dir === "tate");
+  ctx.restore();
+}
+function letterText(ctx, lines, bx, by, bw, bh, vertical){
+  // ぜんぶ はいる おおきさを さがす
+  let fs = bw * .075;
+  for (; fs > bw*.03; fs *= .93) {
+    const n = lines.reduce((a, l) => a + layoutCells(cellsOf(l), vertical, fs, vertical ? bw : bw, vertical ? bh : bh).rows.length, 0);
+    if (n * fs * 1.75 <= (vertical ? bw : bh)) break;
+  }
+  let off = 0;
+  for (const l of lines) {
+    const used = vertical ? drawText(ctx, l, true, fs, bx, by, bw - off, bh) : drawText(ctx, l, false, fs, bx, by + off, bw, bh);
+    off += used * fs * 1.75;
+  }
+}
+async function makeLetter(){
+  go("ldone"); $("#lPreview").removeAttribute("src");
+  await loadKana(); await loadFrames();
+  const cv = document.createElement("canvas"); cv.width = 2480; cv.height = 3508;
+  drawPaper(cv.getContext("2d"), 2480, 3508, PAPERS[paper], ltpl.lines);
+  lsheet = cv; $("#lPreview").src = cv.toDataURL("image/jpeg", .85);
+}
+$("#lSave").addEventListener("click", async () => {
+  if (!lsheet) return;
+  const btn = $("#lSave"); btn.disabled = true;
+  try {
+    await loadJsPDF();
+    const pdf = new window.jspdf.jsPDF({orientation: "portrait", unit: "mm", format: "a4"});
+    pdf.addImage(lsheet.toDataURL("image/jpeg", .92), "JPEG", 0, 0, 210, 297);
+    await saveFile(`おてがみ_${(pick["あいて"]||"").replace(/[\\/:*?"<>|\s]+/g, "")}.pdf`, pdf.output("blob"));
+    toast("ほぞん しました。ファイルから いんさつしてね");
+  } catch (e) {
+    toast(e && e.code === "declined" ? "ほぞんを やめました" : "ほぞん できませんでした。えを ながおしして ほぞんしてね");
+  } finally { btn.disabled = false; }
+});
+$("#ldBack").addEventListener("click", () => goHome("lsetup"));
+$("#ldPrev").addEventListener("click", () => { go("letter"); renderLetter(); });
+$("#lAgain").addEventListener("click", () => { tpl = null; openLsetup(); });
+
+$("#pickBook").addEventListener("click", () => { go("setup"); renderSetup(); });
+$("#pickLetter").addEventListener("click", openLsetup);
+$("#toTitle").addEventListener("click", () => go("title"));
+$("#homeYes").addEventListener("click", () => goHome(homeTo));
+renderSetup();
+}
+</script>
+</body>
+</html>
