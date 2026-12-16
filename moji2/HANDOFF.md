@@ -121,6 +121,7 @@ claude.ai の会話（音声と文字）で決めたことを、VS Code の Clau
 ## 今の状態
 
 - **最後に作業した人**：クロ（VS Code）／2026-12-16
+- 2026-12-16（クロ・Sonnet）：アンの絵の先読み（`preloadStory()`、72bf1ac）を、claude.ai の正式版アーティファクトの index.html に反映した（img は変更なしなので index.html だけ更新）。`check.py data` は全39通り OK。main にはまだ入れていない。
 - 2026-12-16（クロ）：アンの作業を引き継いで `check.py data` を再確認（全39通り OK）。claude.ai の正式版アーティファクト（https://claude.ai/artifact/AM7nMW5o4SsmZsWVs5wNUa）が 9cd5736 の版のままだったので、今のブランチの index.html と M08 の3枚にそろえた（パック img/pk-*.json はそのまま）。作り手は iPad でこのアーティファクトを開いて確かめる。
 - お話は2本（ももたろう12ページ、さんびきのこぶた11ページ）。本文は確認済み。絵は全52枚（ももたろう27枚・さんびきのこぶた25枚）が `moji2/img/` にそろっている。
 - 2026-12-16（アン）：ドライブの「正式版 画像」に追加されたももたろう8ページ目の3枚（`M08-mammoth`・`M08-triceratops`・`M08-kirin`）を `moji2/img/` に取り込み、`moji2/index.html` の `art.pages`（`["M08-{なかま}", "M08"]`）・`SCENE`・`IMG_IDS` を更新して `moji-seishiki` に push 済み（main にはまだ入れていない）。
