@@ -118,6 +118,7 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 .cvpics{display:flex;align-items:flex-end;justify-content:center;gap:12px;--ih:min(17vh,150px)}
 .cvpics:empty{display:none}
 .cvpics img{max-width:30%;object-fit:contain}
+#cvPics{--ih:min(30vh,280px)}#cvPics img{max-width:100%}
 .cvpics img.held{margin-inline-start:-8%;margin-bottom:calc(var(--ih) * .34);position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){.pics img{animation:none}}
 .u{border-radius:8px;transition:background .15s}
@@ -240,6 +241,7 @@ h2{font:700 18px/1.3 "Zen Maru Gothic";margin:0 0 8px}
 
 /* おうちの ひとの じ */
 .pgrid{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:row-reverse;flex-wrap:wrap;align-content:flex-start;gap:18px 26px;padding:2px;--gc:clamp(40px,min(calc((100vw - 140px) / 11 - 6px),calc((100dvh - 260px) / 5 - 6px)),76px)}
+@media (orientation:landscape){.pgrid{--gc:clamp(36px,min(calc((100vw - 150px) / 19 - 6px),calc((100dvh - 260px) / 5 - 6px)),76px)}}
 .gblock{display:flex;flex-direction:column;gap:6px;align-items:flex-end}.gblock>b{font-size:14px;color:var(--soft)}
 .gtab{display:grid;direction:rtl;grid-auto-flow:column;grid-template-rows:repeat(5,var(--gc));grid-auto-columns:var(--gc);gap:6px}
 .gtab button{font-size:calc(var(--gc) * .5)!important}
@@ -803,7 +805,7 @@ $("#wClear").addEventListener("click", () => { wStrokes[wI].length = 0; wPad.dra
 $("#wCancel").addEventListener("click", () => { $("#write").classList.remove("on"); });
 $("#wDone").addEventListener("click", () => {
   const j = wNext(wI, 1); if (j >= 0) { wI = j; showChar(); return; }
-  pick[wk] = ww; hw[wk] = wStrokes.map(s => s.length ? s : null); resolvePages();
+  pick[wk] = ww; hw[wk] = wStrokes.map(s => s.length ? s : null); if (story) resolvePages(); // おてがみ だけの ときは story が ない
   $("#write").classList.remove("on"); (wAfter || renderPage)();
 });
 
@@ -1006,7 +1008,7 @@ function drawLeaf(ctx, kind, idx, vertical){
   ctx.strokeStyle = "#cfc3ad"; ctx.lineWidth = 4;
   const sx = vertical ? PW - m*.9 : m*.9;
   for (const yy of [PH*.25, PH*.75]) { ctx.beginPath(); ctx.moveTo(sx, yy - 40); ctx.lineTo(sx, yy + 40); ctx.stroke(); }
-  const num = (t) => { ctx.save(); ctx.fillStyle = "#b5a88f"; ctx.font = `500 46px "Zen Maru Gothic"`; ctx.textAlign = vertical ? "left" : "right"; ctx.fillText(t, vertical ? x0 : x1, PH - m*.45); ctx.restore(); };
+  const num = (t) => { ctx.save(); ctx.fillStyle = "#b5a88f"; ctx.font = `500 46px "Zen Maru Gothic"`; ctx.textAlign = "center"; ctx.fillText(t, (x0 + x1) / 2, PH - m*.45); ctx.restore(); };
   if (kind === "cover") {
     ctx.fillStyle = "#fff6e3"; ctx.fillRect(0, 0, PW, PH);
     ctx.strokeStyle = "#e8603c"; ctx.lineWidth = 10; ctx.strokeRect(x0, y0, iw, ih);
