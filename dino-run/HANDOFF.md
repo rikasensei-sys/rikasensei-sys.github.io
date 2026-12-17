@@ -1,19 +1,27 @@
-# 恐竜ラン 試作：引き継ぎメモ（2026-12-17）
+# 恐竜ラン 試作　引き継ぎメモ
 
 ※ このリポジトリは公開されている。個人の名前や子どもの情報は書かない。
 
-claude.ai の会話で作った「恐竜ラン」の試作を、Gemini Antigravity に引き継ぐためのメモ。作業を始める前に、これを全部読むこと。
+次に作業する AI は、最初にこのメモを全部読む。作業を終えたら「今の状態」を書きかえ、リポジトリの `dino-run/HANDOFF.md` にも同じ内容を入れて commit・push する。
 
-## 置き場所
+## 今の状態（2026-12-17）
+- 仮の図形（丸と四角）で試作し、遊んで数値を決めた段階。先生が遊んで「いい感じに遊べた」設定になっている。絵はまだない。
+- claude.ai から、リポジトリのブランチ `dino-run` に移した。main にはまだ入れていない。
+- 次にやることは、下の「次にやること（候補）」。
 
-| ファイル | 中身 |
-|---|---|
-| `dino-run/index.html` | 試作の本体。1ファイルで完結する HTML（CSS と JavaScript も中に入っている）。ブラウザで開けばそのまま遊べる |
-| `dino-run/HANDOFF.md` | このメモ |
+## 置き場所（どこに何があって、どこで見られるか）
 
-リポジトリ `rikasensei-sys/rikasensei-sys.github.io` のブランチ `dino-run`。main に入れると https://rikasensei-sys.github.io/dino-run/ で公開され、iPad でも遊べる。ほかのフォルダ（moji/、moji2/ など）は別のアプリなので触らない。
+| もの | 場所 | 見方 |
+|---|---|---|
+| コード（正） | Mac の `~/claude/rikasensei-sys.github.io/dino-run/index.html`（GitHub リポジトリ `rikasensei-sys/rikasensei-sys.github.io`、ブランチ `dino-run`） | ファイルをブラウザで開けばそのまま遊べる。`git pull` で最新にする |
+| 公開版 | まだ（main に入れると https://rikasensei-sys.github.io/dino-run/ ） | iPad の Safari で開ける。main に入れるのは先生の OK のあと |
+| 引き継ぎメモ | この文書（保管庫 `08開発ログ/恐竜ラン_引き継ぎ.md`）。同じ中身がリポジトリの `dino-run/HANDOFF.md` にもある | Obsidian、Claude Code、Antigravity から読める |
+| Gemini 用の写し | Google ドライブ「AI引き継ぎ」フォルダの「恐竜ラン 引き継ぎ」とコード | Gemini（アプリ）が読む。写しなので、直すのはこの文書とリポジトリの方 |
+| 元のアーティファクト | https://claude.ai/artifact/JzgaBTyrwwSGtHRTqqmazw | claude.ai で先生だけが開ける。もう直さない（リポジトリの方を正とする） |
+| 企画書 | claude.ai のドキュメント https://claude.ai/artifact/BgcXJzPsm5GpGWEQVTvgt8 | 先生だけが開ける。中身は下の「決まったルール」に全部写してある |
 
-元は claude.ai のアーティファクト（https://claude.ai/artifact/JzgaBTyrwwSGtHRTqqmazw ）。作り手しか開けないので、このリポジトリの `dino-run/index.html` を正とする。
+- リポジトリのほかのフォルダ（moji/、moji2/ など）は別のアプリ。触らない。
+- リポジトリは公開されている。個人の名前や子どもの情報は、コードにもメモにも書かない。
 
 ## 何のためのゲームか
 
