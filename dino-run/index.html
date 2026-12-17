@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>恐竜ラン 試作</title>
+<meta name="claude:search" content="ジャングルで後ろから追ってくる恐竜から逃げるランゲームの試作版。左のボタンでスライディング、右のボタンでジャンプして、上と下の丸太を避けながら走った距離を伸ばす。キャラも恐竜も丸や四角の仮の図形で描かれ、速さやジャンプのきょりの補正を調整できるパネル付き。エンドレスランナー、横スクロールのランゲーム。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f2a1c;--band:#173a27;--ink:#f4f1e4;--sub:#b9cdb8;--acc:#ffb02e;--jump:#2f9be8;--slide:#ef5b5b}
+html,body{height:100%}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "M PLUS Rounded 1c",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#stage{flex:2 1 0;position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#bar{flex:1 1 0;min-height:110px;max-height:210px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:clamp(8px,2vw,20px);padding:10px max(16px,3vw);background:var(--band)}
+.pad{border:0;border-radius:22px;color:#fff;font-family:inherit;font-weight:800;font-size:clamp(17px,3.2vw,28px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 6px 0 rgba(0,0,0,.35);cursor:pointer;touch-action:none}
+.pad b{font-size:1.9em;line-height:1}
+.pad:active,.pad.on{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.pad:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#slide{background:var(--slide)}#jump{background:var(--jump)}
+#stats{display:grid;align-content:center;gap:2px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:clamp(13px,2vw,17px);color:var(--sub)}
+.row strong{color:var(--ink);font-size:clamp(18px,3vw,28px);font-weight:800;font-variant-numeric:tabular-nums}
+#meter{position:relative;height:12px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden}
+#fill{height:100%;width:0;background:var(--acc);border-radius:6px}
+#dline{position:absolute;top:-2px;bottom:-2px;width:3px;background:#7fd27f}
+.note{font-size:13px;color:var(--sub)}
+#ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,30,18,.55);text-align:center;padding:16px}
+#ov h2{margin:0 0 6px;font-size:clamp(26px,5vw,44px);line-height:1.1}
+#ov p{margin:0 0 14px;font-size:clamp(15px,2.4vw,19px)}
+#ov .big{font-size:clamp(34px,7vw,64px);font-weight:800;color:var(--acc);display:block;margin:4px 0}
+.btn{border:0;border-radius:999px;background:var(--acc);color:#2a1a00;font:800 20px/1 "M PLUS Rounded 1c",system-ui,sans-serif;padding:14px 34px;min-height:52px;cursor:pointer;box-shadow:0 5px 0 #a8670a}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a8670a}
+#tune{position:absolute;top:10px;right:max(12px,env(safe-area-inset-right,0px));border:0;border-radius:999px;background:rgba(0,0,0,.45);color:var(--ink);font:500 14px/1 "M PLUS Rounded 1c",system-ui,sans-serif;padding:10px 14px;min-height:44px;cursor:pointer}
+#panel{position:absolute;top:8px;right:8px;bottom:8px;width:min(340px,calc(100% - 16px));overflow:auto;background:#10261a;border:1px solid #2f5a3e;border-radius:16px;padding:14px 16px;font-size:14px}
+#panel h3{margin:0 0 8px;font-size:17px}
+#panel label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin:10px 0 0}
+#panel output{font-weight:800;font-variant-numeric:tabular-nums}
+#panel input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+#panel select{grid-column:1/-1;font:16px "M PLUS Rounded 1c",system-ui,sans-serif;padding:8px;border-radius:8px;background:#1d3a28;color:var(--ink);border:1px solid #2f5a3e}
+.prow{display:flex;gap:8px;margin-top:14px}
+.prow button{flex:1;min-height:44px;border-radius:10px;border:1px solid #2f5a3e;background:#1d3a28;color:var(--ink);font:500 15px "M PLUS Rounded 1c",system-ui,sans-serif;cursor:pointer}
+.prow button.main{background:var(--acc);color:#2a1a00;border:0;font-weight:800}
+#rot{display:none}
+@media (orientation:portrait) and (max-width:700px){#rot{display:block}}
+</style>
+
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <button id="tune" type="button">ちょうせい</button>
+    <div id="ov">
+      <div>
+        <h2 id="ovT">きょうりゅうから にげろ！</h2>
+        <p id="ovP">したの丸太は <b style="color:#7cc4ff">ジャンプ</b>、うえの丸太は <b style="color:#ff9a9a">スライディング</b></p>
+        <button class="btn" id="go" type="button">スタート</button>
+        <p class="note" id="rot" style="margin-top:12px">よこむきにすると あそびやすいよ</p>
+      </div>
+    </div>
+    <form id="panel" hidden>
+      <h3>数字のちょうせい</h3>
+      <div class="note">ひらいている間はとまります。</div>
+      <label>恐竜の速さ <output id="o_dino"></output><input type="range" id="dino" min="2" max="10" step="0.5"></label>
+      <label>はじめの自分の速さ <output id="o_base"></output><input type="range" id="base" min="2" max="12" step="0.5"></label>
+      <label>1コンボで上がる速さ <output id="o_step"></output><input type="range" id="step" min="0.1" max="1.5" step="0.1"></label>
+      <label>最高速度 <output id="o_max"></output><input type="range" id="max" min="6" max="20" step="0.5"></label>
+      <label>減速が続く秒数 <output id="o_slowSec"></output><input type="range" id="slowSec" min="1" max="6" step="0.5"></label>
+      <label>ジャンプのきょりの補正 <output id="o_jfix"></output><input type="range" id="jfix" min="0" max="1" step="0.1"></label>
+      <div class="note">0%：速いほど遠くへ跳ぶ（さいしょの形）。100%：どの速さでも同じきょりを跳ぶ（おそいときはふわっと、はやいときはぴょんと）。</div>
+      <label>減速のあと
+        <select id="restore"><option value="prev">当たる前の速さに戻る</option><option value="base">はじめの速さに戻る</option></select>
+      </label>
+      <div class="prow"><button type="button" id="def">もとにもどす</button><button type="submit" class="main">とじる</button></div>
+    </form>
+  </div>
+  <div id="bar">
+    <button class="pad" id="slide" type="button"><b>↓</b>スライディング</button>
+    <div id="stats">
+      <div class="row">はやさ <strong id="vSpd">0.0</strong></div>
+      <div id="meter"><div id="fill"></div><div id="dline" title="恐竜の速さ"></div></div>
+      <div class="row">きょり <strong id="vDist">0 m</strong></div>
+      <div class="row">ハイスコア <strong id="vBest">0 m</strong></div>
+    </div>
+    <button class="pad" id="jump" type="button"><b>↑</b>ジャンプ</button>
+  </div>
+</div>
+
+<script>
+{
+const DEF={dino:7,base:6.5,step:0.4,max:12,slowSec:2.5,restore:'base',jfix:0.5};
+let S={...DEF},best=0;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let W=0,H=0;
+const GAPMAX=20,START_GAP=9;
+const dinoX=()=>W*0.12, capX=()=>W*0.66, ppm=()=>(capX()-dinoX())/GAPMAX, groundY=()=>H*0.84, ph=()=>Math.min(H*0.2,W*0.09), pw=()=>ph()*0.7;
+const FONT='"M PLUS Rounded 1c",system-ui,sans-serif';
+let st;
+
+function fresh(){
+  st={mode:'title',speed:S.base,prev:S.base,slowT:0,gap:START_GAP,dist:0,combo:0,t:0,cam:0,obs:[],spawnIn:10,act:'run',actT:0,jdur:0.7,sdur:0.8,pop:null,lock:0};
+}
+
+function save(){try{localStorage.setItem('dinoRun',JSON.stringify({S,best}))}catch(e){}}
+function load(d){
+  try{const s=JSON.parse(localStorage.getItem('dinoRun')||'null');if(s){Object.assign(S,s.S||{});best=s.best||0}}catch(e){}
+  if(d&&d.S){Object.assign(S,d.S);best=Math.max(best,d.best||0)}
+}
+
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fill()}
+function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+
+function playerX(){return dinoX()+st.gap*ppm()}
+function jumpH(){return st.act==='jump'?Math.sin(Math.PI*Math.min(1,st.actT/st.jdur))*ph()*1.15:0}
+
+function start(){fresh();st.mode='run';$('ov').hidden=true;last=performance.now()}
+
+function act(k){
+  if(st.mode!=='run'){if(st.mode==='title')start();return}
+  if(!$('panel').hidden)return;
+  // 丸太がじぶんの位置を通りすぎるのにかかる時間。おそいときほど長いので、ジャンプもスライディングもそれより長くする
+  const need=(Math.max(24,ppm()*1.1)*0.6+pw()*0.65)/(ppm()*Math.max(0.5,st.speed));
+  if(k==='jump'&&st.act!=='jump'){st.act='jump';st.actT=0;st.jdur=Math.min(2.2,Math.max(0.4,0.7*Math.pow(S.base/Math.max(0.5,st.speed),S.jfix),need*1.8))}
+  if(k==='slide'&&st.act==='run'){st.act='slide';st.actT=0;st.sdur=Math.min(2.2,Math.max(0.8,need*1.8))}
+}
+
+function over(){
+  st.mode='over';
+  const d=Math.floor(st.dist),nb=d>best;
+  if(nb){best=d;save()}
+  $('ovT').textContent='つかまっちゃった！';
+  $('ovP').innerHTML='';
+  const s=document.createElement('span');s.className='big';s.textContent=d+' m';
+  $('ovP').append(s,nb?'ハイスコア こうしん！':'ハイスコアは '+best+' m');
+  $('go').textContent='もういちど';
+  $('ov').hidden=false;
+}
+
+function step(dt){
+  st.t+=dt;st.cam+=S.dino*dt;
+  if(st.act!=='run'){st.actT+=dt;if((st.act==='jump'&&st.actT>=st.jdur)||(st.act==='slide'&&st.actT>=st.sdur)){st.act='run';st.actT=0}}
+  if(st.slowT>0){st.slowT-=dt;if(st.slowT<=0){st.slowT=0;st.speed=S.restore==='prev'?st.prev:S.base}}
+  st.dist+=st.speed*dt;
+  st.gap=Math.min(GAPMAX,st.gap+(st.speed-S.dino)*dt);
+  if(st.gap<=0.6){draw();over();return}
+  // 障害物を出す（自分が進んだ距離で数える。時間がたつほど間隔がつまる）
+  st.spawnIn-=st.speed*dt;
+  if(st.spawnIn<=0){
+    st.obs.push({x:W+20,type:Math.random()<0.5?'low':'high',hit:false,done:false});
+    st.spawnIn=Math.max(6,15-st.t*0.05)+Math.random()*5;
+  }
+  const vx=S.dino*ppm(),px=playerX(),w=(st.act==='slide'?1.3:1)*pw(),ow=Math.max(24,ppm()*1.1),P=ph();
+  for(const o of st.obs){
+    o.x-=vx*dt;
+    // 当たり判定は見た目より小さめ（じぶんは幅の半分、丸太はまん中の6割）
+    if(!o.done&&!o.hit&&o.x+ow*0.2<px+w*0.25&&o.x+ow*0.8>px-w*0.25){
+      const bad=o.type==='low'?jumpH()<P*0.4*0.6:st.act!=='slide';
+      if(bad){
+        o.hit=true;
+        if(st.slowT<=0){st.prev=st.speed;st.speed=st.speed/2;st.slowT=S.slowSec;st.combo=0;st.pop={txt:'いたっ',t:0.8}}
+      }
+    }
+    if(!o.done&&o.x+ow<px-w/2){
+      o.done=true;
+      if(!o.hit){
+        st.combo++;
+        if(st.slowT>0)st.prev=Math.min(S.max,st.prev+S.step);else st.speed=Math.min(S.max,st.speed+S.step);
+        st.pop={txt:st.combo+' コンボ！',t:0.8};
+      }
+    }
+  }
+  st.obs=st.obs.filter(o=>o.x>-200);
+  if(st.pop){st.pop.t-=dt;if(st.pop.t<=0)st.pop=null}
+}
+
+function draw(){
+  if(!W||!st)return;
+  const g=groundY(),P=ph(),k=ppm();
+  let gr=ctx.createLinearGradient(0,0,0,g);gr.addColorStop(0,'#1c5236');gr.addColorStop(1,'#6aa65f');
+  ctx.fillStyle=gr;ctx.fillRect(0,0,W,g);
+  // 奥の木（仮の丸）
+  const lay=[[0.25,W/4,P*1.1,'#2f6d46',g-P*0.9],[0.6,W/6,P*0.6,'#245c39',g-P*0.25]];
+  for(const[sp,gap,r,c,y]of lay){const off=(st.cam*k*sp)%gap;for(let x=-gap;x<W+gap;x+=gap){circle(x-off+gap/2,y,r,c);circle(x-off+gap/2+r*0.8,y+r*0.3,r*0.8,c)}}
+  // 地面
+  ctx.fillStyle='#6b4a2b';ctx.fillRect(0,g,W,H-g);
+  ctx.fillStyle='#3c7a3a';ctx.fillRect(0,g,W,6);
+  ctx.fillStyle='#5a3d22';const tg=2*k,toff=(st.cam*k)%tg;for(let x=-toff;x<W;x+=tg)ctx.fillRect(x,g+14,tg*0.35,5);
+  // 障害物
+  const ow=Math.max(24,k*1.1);
+  for(const o of st.obs){
+    ctx.globalAlpha=o.hit?0.45:1;
+    let hy;
+    if(o.type==='low'){
+      const lh=P*0.4;ctx.fillStyle='#8a5a2b';rr(o.x,g-lh,ow,lh,6);circle(o.x+ow*0.5,g-lh*0.5,lh*0.28,'#c08a4f');hy=g-lh-P*0.55;
+    }else{
+      const top=g-P*0.62-P*0.38;ctx.fillStyle='#3c7a3a';ctx.fillRect(o.x+ow*0.2,0,3,top);ctx.fillRect(o.x+ow*0.75,0,3,top);
+      ctx.fillStyle='#8a5a2b';rr(o.x-ow*0.3,top,ow*1.6,P*0.38,6);hy=top-P*0.45;
+    }
+    if(!o.hit&&!o.done){circle(o.x+ow/2,hy,P*0.22,o.type==='low'?'#2f9be8':'#ef5b5b');ctx.fillStyle='#fff';ctx.font=`800 ${P*0.3}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.type==='low'?'↑':'↓',o.x+ow/2,hy+1)}
+    ctx.globalAlpha=1;
+  }
+  // 自分（仮の四角）
+  const px=playerX(),blink=st.slowT>0&&Math.floor(st.slowT*10)%2===0;
+  if(!blink){
+    const sl=st.act==='slide',w=(sl?1.3:1)*pw(),h=sl?P*0.5:P,y=g-h-jumpH();
+    ctx.fillStyle='#ffb02e';rr(px-w/2,y,w,h,10);
+    circle(px+w*0.22,y+h*0.25,P*0.07,'#fff');circle(px+w*0.25,y+h*0.25,P*0.035,'#222');
+    ctx.fillStyle='#2a1a00';ctx.font=`800 ${Math.max(11,P*0.16)}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('じぶん',px,y+h*0.65);
+  }
+  // 恐竜（仮の四角。こわくない顔）
+  const bob=st.mode==='run'?Math.sin(st.t*12)*P*0.04:0,dw=P*1.5,dh=P*1.15,dx=dinoX()-dw,dy=g-dh+bob;
+  ctx.fillStyle='#4caf50';rr(dx,dy,dw,dh,16);rr(dx+dw*0.55,dy-P*0.45,dw*0.6,P*0.6,14);
+  circle(dx+dw*0.95,dy-P*0.25,P*0.08,'#fff');circle(dx+dw*0.98,dy-P*0.25,P*0.04,'#222');
+  ctx.fillStyle='#1d4d22';ctx.font=`800 ${Math.max(11,P*0.16)}px ${FONT}`;ctx.textAlign='center';ctx.fillText('きょうりゅう',dx+dw*0.5,dy+dh*0.55);
+  // ポップ
+  if(st.pop){ctx.globalAlpha=Math.min(1,st.pop.t*2);ctx.fillStyle=st.pop.txt==='いたっ'?'#ffd0d0':'#fff3c4';ctx.font=`800 ${P*0.32}px ${FONT}`;ctx.textAlign='center';ctx.fillText(st.pop.txt,px,g-P*1.6-jumpH()-(0.8-st.pop.t)*P*0.5);ctx.globalAlpha=1}
+}
+
+function hud(){
+  $('vSpd').textContent=st.speed.toFixed(1);
+  $('fill').style.width=Math.min(100,st.speed/S.max*100)+'%';
+  $('fill').style.background=st.slowT>0?'#ef5b5b':'#ffb02e';
+  $('dline').style.left=Math.min(100,S.dino/S.max*100)+'%';
+  $('vDist').textContent=Math.floor(st.dist)+' m';
+  $('vBest').textContent=best+' m';
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(st.mode==='run'&&$('panel').hidden)step(dt);
+  draw();hud();requestAnimationFrame(loop);
+}
+
+const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);draw()});
+ro.observe(cv);
+
+for(const[id,k]of[['jump','jump'],['slide','slide']]){
+  const b=$(id);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');act(k)});
+  for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>b.classList.remove('on'));
+}
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('#panel'))return;
+  if(['ArrowUp',' ','w'].includes(e.key)){e.preventDefault();act('jump')}
+  if(['ArrowDown','s'].includes(e.key)){e.preventDefault();act('slide')}
+});
+$('go').addEventListener('click',start);
+
+// 調整パネル
+const keys=['dino','base','step','max','slowSec','jfix'];
+const fmt=k=>k==='jfix'?Math.round(S[k]*100)+' %':(+S[k]).toFixed(1)+(k==='slowSec'?' 秒':'');
+function syncPanel(){for(const k of keys){$(k).value=S[k];$('o_'+k).textContent=fmt(k)}$('restore').value=S.restore}
+for(const k of keys)$(k).addEventListener('input',()=>{S[k]=+$(k).value;$('o_'+k).textContent=fmt(k);if(k==='max')st.speed=Math.min(st.speed,S.max);if(st.mode!=='run'&&k==='base'){st.speed=S.base};save()});
+$('restore').addEventListener('change',()=>{S.restore=$('restore').value;save()});
+$('tune').addEventListener('click',()=>{syncPanel();$('panel').hidden=false});
+$('panel').addEventListener('submit',e=>{e.preventDefault();$('panel').hidden=true;last=performance.now()});
+$('def').addEventListener('click',()=>{S={...DEF};syncPanel();save()});
+
+function boot(d){load(d||{});fresh();hud();requestAnimationFrame(loop)}
+window.claude?.hot?.snapshot?.(()=>({S,best}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+
+</html>
